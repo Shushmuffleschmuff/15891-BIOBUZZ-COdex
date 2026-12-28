@@ -4,6 +4,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Servo;
 
+import org.firstinspires.ftc.teamcode.config.Config;
 import org.firstinspires.ftc.teamcode.utilities.SubsystemManager;
 
 import java.util.Locale;
@@ -18,8 +19,8 @@ public class ServoTeleop extends OpMode {
     @Override
     public void init() {
         subsystemManager = new SubsystemManager(hardwareMap, telemetry);
-        servo_l = hardwareMap.get(Servo.class, "flower_bar_l");
-        servo_r = hardwareMap.get(Servo.class, "flower_bar_r");
+        servo_l = hardwareMap.get(Servo.class, Config.FLOWER_PLUNGER_LEFT);
+        servo_r = hardwareMap.get(Servo.class, Config.FLOWER_PLUNGER_RIGHT);
 
         rot = servo_r.getPosition();
 
@@ -30,12 +31,12 @@ public class ServoTeleop extends OpMode {
     @Override
     public void loop() {
         if (gamepad1.leftTriggerWasPressed()) {
-            servo_l.setPosition(0);
-            servo_r.setPosition(0.76);
+            servo_l.setPosition(Config.FLOWER_LEFT_DOWN);
+            servo_r.setPosition(Config.FLOWER_RIGHT_DOWN);
         }
         if (gamepad1.rightTriggerWasPressed()) {
-            servo_l.setPosition(0.75);
-            servo_r.setPosition(0.34);
+            servo_l.setPosition(Config.FLOWER_LEFT_UP);
+            servo_r.setPosition(Config.FLOWER_RIGHT_UP);
         }
 
         if (gamepad1.dpadUpWasPressed()) {

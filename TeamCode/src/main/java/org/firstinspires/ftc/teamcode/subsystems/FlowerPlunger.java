@@ -2,39 +2,35 @@ package org.firstinspires.ftc.teamcode.subsystems;
 
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
+import org.firstinspires.ftc.teamcode.config.Config;
 
+/** Existing two-servo flower plunger mechanism. */
 public class FlowerPlunger {
     private boolean down;
-
-    private Servo servoLeft;
-    private Servo servoRight;
+    private final Servo servoLeft;
+    private final Servo servoRight;
 
     public FlowerPlunger(HardwareMap hmap) {
-        this.servoLeft = hmap.get(Servo.class, "flower_bar_l");
-        this.servoRight = hmap.get(Servo.class, "flower_bar_r");
-
-        this.servoLeft.setPosition(0.75);
-        this.servoRight.setPosition(0.34);
-        this.down = false;
+        servoLeft = hmap.get(Servo.class, Config.FLOWER_PLUNGER_LEFT);
+        servoRight = hmap.get(Servo.class, Config.FLOWER_PLUNGER_RIGHT);
+        raise();
     }
 
     public void toggle() {
-        if (down) {
-            raise();
-        } else {
-            lower();
-        }
-
-        down = !down;
+        if (down) raise(); else lower();
     }
 
     public void raise() {
-        servoLeft.setPosition(0.75);
-        servoRight.setPosition(0.34);
+        servoLeft.setPosition(Config.FLOWER_LEFT_UP);
+        servoRight.setPosition(Config.FLOWER_RIGHT_UP);
+        down = false;
     }
 
     public void lower() {
-        servoLeft.setPosition(0);
-        servoRight.setPosition(0.76);
+        servoLeft.setPosition(Config.FLOWER_LEFT_DOWN);
+        servoRight.setPosition(Config.FLOWER_RIGHT_DOWN);
+        down = true;
     }
+
+    public boolean isDown() { return down; }
 }
