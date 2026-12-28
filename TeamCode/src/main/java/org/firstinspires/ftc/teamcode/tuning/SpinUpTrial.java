@@ -5,19 +5,24 @@ package org.firstinspires.ftc.teamcode.tuning;
  * speed dips like it does after a shot, and see how it recovers. Every step has a time limit.
  */
 final class SpinUpTrial {
-    enum Step { SLOWING_DOWN, SPEEDING_UP, HOLDING, POWER_CUT, RECOVERING, FINISHED }
+    enum Step { SLOWING_DOWN, SPEEDING_UP, CREEPING, HOLDING, POWER_CUT, RECOVERING, FINISHED }
 
     /** Each test starts from below this fraction of the target. The wheel coasts, so lower is slower. */
     static final double START_FRACTION = 0.92;
-    static final double SLOW_DOWN_MAX_S = 20.0;
+    static final double SLOW_DOWN_MAX_S = 60.0;
     /** I builds up during a long spin-up and can overshoot badly, so gains with I start from lower. */
     static final double LOW_START_FRACTION = 0.25;
     static final double LOW_SLOW_DOWN_MAX_S = 12.0;
-    static final double SPEED_UP_MAX_S = 4.0;
+    static final double SPEED_UP_MAX_S = 8.0;
     /** The cut ends when the speed is down by twice the ready band, or after this long. */
     static final double POWER_CUT_MAX_S = 0.6;
     static final double RECOVER_MIN_S = 0.3;
-    static final double RECOVER_MAX_S = 1.5;
+    /** A heavy wheel is still creeping up when it first gets close. Measuring waits until its speed
+     *  changes less than CREEP_RPM in CREEP_CHECK_S, or CREEP_MAX_S has passed. */
+    static final double CREEP_CHECK_S = 0.4;
+    static final double CREEP_RPM = 15;
+    static final double CREEP_MAX_S = 5.0;
+    static final double RECOVER_MAX_S = 4.0;
     /** Speed must stay in the ready band this long to count as settled. */
     static final double STAY_S = 0.2;
 
@@ -33,6 +38,8 @@ final class SpinUpTrial {
     private double stepStart = Double.NaN;
     private double lastOutside;
     private double holdStartTicks;
+    private double creepCheckS;
+    private double creepRpm;
     private double lowest = Double.MAX_VALUE;
     private double highest = -Double.MAX_VALUE;
     private double peak = 0;
@@ -62,7 +69,7 @@ final class SpinUpTrial {
 
     MotorCommand update(double nowS, double ticks, double rpm, double hubRpm, double ticksPerRev) {
         if (Double.isNaN(stepStart)) goTo(Step.SLOWING_DOWN, nowS);
-        if (step == Step.SPEEDING_UP || step == Step.HOLDING || step == Step.RECOVERING) {
+        if (step == Step.SPEEDING_UP || step == Step.CREEPING || step == Step.HOLDING || step == Step.RECOVERING) {
             peak = Math.max(peak, rpm);
             if (Math.abs(rpm - target) > readyWithin) lastOutside = nowS;
             if (hubRpm > tooFast || rpm > tooFast) return stop("overshot the target", nowS);
@@ -70,7 +77,8 @@ final class SpinUpTrial {
         double time = nowS - stepStart;
         switch (step) {
             case SLOWING_DOWN: return slowDown(nowS, rpm, time);
-            case SPEEDING_UP: return speedUp(nowS, ticks, time);
+            case SPEEDING_UP: return speedUp(nowS, rpm, time);
+            case CREEPING: return creep(nowS, ticks, rpm, time);
             case HOLDING: return hold(nowS, ticks, rpm, time, ticksPerRev);
             case POWER_CUT: return cutPower(nowS, rpm, time);
             case RECOVERING: return recover(nowS, time);
@@ -84,15 +92,26 @@ final class SpinUpTrial {
         return MotorCommand.OFF;
     }
 
-    private MotorCommand speedUp(double nowS, double ticks, double time) {
+    private MotorCommand speedUp(double nowS, double rpm, double time) {
         boolean settled = nowS - lastOutside >= STAY_S;
         if (settled) settleS = lastOutside - stepStart;
         if (settled || time > SPEED_UP_MAX_S) {
             if (!settled) problem = "never got up to speed";
-            holdStartTicks = ticks;
-            return goTo(Step.HOLDING, nowS);
+            creepCheckS = nowS;
+            creepRpm = rpm;
+            return goTo(Step.CREEPING, nowS);
         }
         return spin;
+    }
+
+    private MotorCommand creep(double nowS, double ticks, double rpm, double time) {
+        if (nowS - creepCheckS < CREEP_CHECK_S) return spin;
+        boolean steady = Math.abs(rpm - creepRpm) < CREEP_RPM;
+        creepCheckS = nowS;
+        creepRpm = rpm;
+        if (!steady && time < CREEP_MAX_S) return spin;
+        holdStartTicks = ticks;
+        return goTo(Step.HOLDING, nowS);
     }
 
     private MotorCommand hold(double nowS, double ticks, double rpm, double time, double ticksPerRev) {
@@ -127,7 +146,7 @@ final class SpinUpTrial {
         step = next;
         stepStart = nowS;
         if (next == Step.SPEEDING_UP || next == Step.RECOVERING) lastOutside = nowS;
-        boolean powered = next == Step.SPEEDING_UP || next == Step.HOLDING || next == Step.RECOVERING;
+        boolean powered = next == Step.SPEEDING_UP || next == Step.CREEPING || next == Step.HOLDING || next == Step.RECOVERING;
         return powered ? spin : MotorCommand.OFF;
     }
 

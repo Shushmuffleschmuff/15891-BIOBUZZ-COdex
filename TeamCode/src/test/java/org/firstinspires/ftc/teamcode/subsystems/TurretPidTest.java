@@ -28,11 +28,11 @@ public class TurretPidTest {
     @Before public void saveConfig() {
         saved = new double[] {Config.Turret.P, Config.Turret.I, Config.Turret.D, Config.Turret.TURN_FEEDFORWARD,
                 Config.Turret.MAX_POWER, Config.Turret.MIN_DEG, Config.Turret.MAX_DEG};
-        Config.Turret.P = 0.015;
+        Config.Turret.P = 0.035;
         Config.Turret.I = 0.0;
-        Config.Turret.D = 0.001;
+        Config.Turret.D = 0.003;
         Config.Turret.TURN_FEEDFORWARD = 0.0021;
-        Config.Turret.MAX_POWER = 0.30;
+        Config.Turret.MAX_POWER = 0.80;
         Config.Turret.MIN_DEG = -180;
         Config.Turret.MAX_DEG = 180;
     }
@@ -73,7 +73,12 @@ public class TurretPidTest {
         }
         assertTrue(pid.onTarget(angle));
         assertEquals("", pid.fault());
-        assertTrue(maxPowerSeen <= 0.30 + 1e-9);
+        assertTrue(maxPowerSeen <= 0.80 + 1e-9);
+    }
+
+    @Test public void turnsNinetyDegreesInAboutHalfASecond() {
+        run(0.6, 90, 0);
+        assertTrue("at " + angle, pid.onTarget(angle));
     }
 
     @Test public void tracksWhileTheRobotDrivesAndTurns() {
@@ -102,7 +107,7 @@ public class TurretPidTest {
         pid.update(0, now);
         now += DT;
         // 0.0021 * 50 plus D * (50 - 0)
-        assertEquals(0.105 + 0.05, pid.update(0, now), 1e-9);
+        assertEquals(0.105 + 0.15, pid.update(0, now), 1e-9);
     }
 
     @Test public void aTargetJumpDoesNotKickThroughD() {

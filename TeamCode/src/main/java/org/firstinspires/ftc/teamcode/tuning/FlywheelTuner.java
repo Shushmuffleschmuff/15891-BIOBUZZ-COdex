@@ -18,8 +18,8 @@ public final class FlywheelTuner {
 
     /** Each working state has its own time limit, in seconds. Passing it means FAILED. */
     public enum State {
-        CHECK_BATTERY(3), MEASURE_TOP_SPEED(12), SET_F(30), SEARCH_P(50), TRIM_D_AND_I(60),
-        VERIFY(45), TUNE_FULL_POWER(30), NEXT_MOTOR(2), DONE(0), FAILED(0), ABORTED(0);
+        CHECK_BATTERY(3), MEASURE_TOP_SPEED(25), SET_F(100), SEARCH_P(150), TRIM_D_AND_I(100),
+        VERIFY(120), TUNE_FULL_POWER(60), NEXT_MOTOR(2), DONE(0), FAILED(0), ABORTED(0);
 
         final double limitS;
 
@@ -30,20 +30,25 @@ public final class FlywheelTuner {
 
     /** The hub's full power as a number. F = full power / top speed in ticks per second. */
     static final double HUB_FULL_POWER = 32767.0;
-    static final double TIME_LIMIT_S = 120.0;
+    static final double TIME_LIMIT_S = 300.0;
 
-    static final double MIN_RESTING_VOLTS = 11.5;
-    static final double MIN_RUNNING_VOLTS = 9.0;
-    static final double LOW_VOLTS_MAX_S = 0.5;
+    static final double MIN_RESTING_VOLTS = 10.5;
+    static final double MIN_RUNNING_VOLTS = 8.0;
+    static final double LOW_VOLTS_MAX_S = 1.0;
     static final double BATTERY_CHECK_S = 0.5;
 
-    static final double ENCODER_SILENT_MAX_S = 0.7;
-    static final double BACKWARDS_TICKS = 14;
+    static final double ENCODER_SILENT_MAX_S = 1.2;
+    static final double BACKWARDS_TICKS = 56;
 
-    /** Top speed must beat the target by this much, so there is power left to correct with. */
+    /** Tuning needs this much spare speed. With less, it tunes at a lower speed instead of stopping. */
     static final double SPEED_MARGIN = 1.10;
     static final double STEADY_CHECK_S = 0.5;
-    static final double STEADY_FRACTION = 0.01;
+    static final double STEADY_FRACTION = 0.004;
+    /** A heavy wheel may still be creeping up after this long. That is close enough. */
+    static final double TOP_SPEED_MAX_S = 20.0;
+    /** A wheel this much slower than its target has something wrong with it. */
+    static final double TOO_SLOW_FRACTION = 0.5;
+    static final int SET_F_TRIES = 4;
 
     /** P values to try, as multiples of F. Each is double the last. */
     static final double[] P_STEPS = {0.5, 1, 2, 4, 8};
@@ -52,6 +57,7 @@ public final class FlywheelTuner {
     static final double HOLD_S = 1.0;
     static final double VERIFY_HOLD_S = 2.0;
     static final int VERIFY_PASSES = 2;
+    static final int VERIFY_RETRIES = 4;
 
     /** Hand-over points to try, RPM below target. Safest first. */
     static final double[] FULL_POWER_ENDS_STEPS = {600, 300, 150, 75};
@@ -60,8 +66,8 @@ public final class FlywheelTuner {
     /** FULL_POWER_BELOW_RPM stays at least this much larger than FULL_POWER_ENDS_RPM. */
     static final double FULL_POWER_GAP_RPM = 100;
     /** Stop these tests before the hard limits, so running out of time never loses the PIDF. */
-    static final double FULL_POWER_TIME_S = 25.0;
-    static final double FULL_POWER_LATEST_S = 115.0;
+    static final double FULL_POWER_TIME_S = 50.0;
+    static final double FULL_POWER_LATEST_S = 290.0;
 
     private enum Trim { D, I, SMALL_I }
 
@@ -105,7 +111,11 @@ public final class FlywheelTuner {
     private Gains chosen;
     private Trim trim;
     private int passes;
-    private boolean verifyRetried;
+    private int verifyRetries;
+    private int setFTries;
+    /** The speed this motor is tuned at: its target, or lower if it cannot get there. */
+    private double tuneRpm;
+    private String slowNote = "";
 
     // Bang-bang. The two settings are shared, so the safer (larger) hand-over of the wheels is used.
     private FullPowerTrial fullTrial;
@@ -141,7 +151,7 @@ public final class FlywheelTuner {
         now = nowS;
         if (Double.isNaN(startS)) {
             startS = nowS;
-            if (Double.isNaN(target())) return fail("No shooter motor found. Check the configuration names.");
+            if (Double.isNaN(lowerTarget) && Double.isNaN(upperTarget)) return fail("No shooter motor found. Check the configuration names.");
             startMotor();
         }
         ticks = positionTicks;
@@ -194,11 +204,16 @@ public final class FlywheelTuner {
         boolean steady = rpm > 0 && rpm - steadyCheckRpm < STEADY_FRACTION * rpm;
         steadyCheckS = now;
         steadyCheckRpm = rpm;
-        if (!steady) return MotorCommand.FULL_POWER;
+        if (!steady && timeInState() < TOP_SPEED_MAX_S) return MotorCommand.FULL_POWER;
 
+        if (rpm < target() * TOO_SLOW_FRACTION) {
+            return fail(text("%s only reaches %.0f RPM at full power and its target is %.0f. Check for rubbing.",
+                    motor, rpm, target()));
+        }
         if (rpm < target() * SPEED_MARGIN) {
-            return fail(text("Target is %.0f RPM but the motor tops out at %.0f. Set it below %.0f.",
-                    target(), rpm, rpm / SPEED_MARGIN));
+            slowNote += text(" %s tops out at %.0f RPM, so it was tuned at %.0f, not %.0f.",
+                    motor, rpm, rpm / SPEED_MARGIN, target());
+            tuneRpm = rpm / SPEED_MARGIN;
         }
         f = HUB_FULL_POWER / (rpm * ticksPerRev / 60.0);
         startTrial(new Gains(f, 0, 0, f), HOLD_S);
@@ -209,7 +224,12 @@ public final class FlywheelTuner {
     private MotorCommand setF() {
         MotorCommand command = runTrial();
         if (!trial.finished()) return command;
-        if (!trial.measuredHold()) return fail("Could not set F: " + trial.problem() + ".");
+        if (!trial.measuredHold()) {
+            if (++setFTries >= SET_F_TRIES) return fail("Could not set F: " + trial.problem() + ".");
+            f *= 0.9; // too fast: the measured top speed was a little low
+            startTrial(new Gains(f, 0, 0, f), HOLD_S);
+            return MotorCommand.OFF;
+        }
         f = correctedF(trial);
         pStep = 0;
         best = null;
@@ -254,14 +274,14 @@ public final class FlywheelTuner {
         return !finished && startNextTrim() ? MotorCommand.OFF : startVerify();
     }
 
-    /** The final gains must pass twice in a row. One retry with a gentler P is allowed. */
+    /** The final gains must pass twice in a row. Each retry uses a gentler P. */
     private MotorCommand verify() {
         MotorCommand command = runTrial();
         if (!trial.finished()) return command;
         if (trial.good() && Math.abs(trial.meanErrorRpm()) <= readyWithin / 2) {
             passes++;
-        } else if (!verifyRetried) {
-            verifyRetried = true;
+        } else if (verifyRetries < VERIFY_RETRIES) {
+            verifyRetries++;
             passes = 0;
             chosen = new Gains(chosen.p * 0.7, chosen.i * 0.7, chosen.d * 0.7, chosen.f);
         } else {
@@ -299,7 +319,7 @@ public final class FlywheelTuner {
             startMotor();
             return MotorCommand.OFF;
         }
-        message = "Finished. " + fullPowerNote();
+        message = "Finished. " + fullPowerNote() + slowNote;
         return goTo(State.DONE, MotorCommand.OFF);
     }
 
@@ -307,7 +327,7 @@ public final class FlywheelTuner {
 
     /** Runs every loop in every state. Returns "" if all is well. */
     private String findDanger() {
-        if (now - startS > TIME_LIMIT_S) return "Took longer than 2 minutes.";
+        if (now - startS > TIME_LIMIT_S) return "Took longer than 5 minutes.";
         if (timeInState() > state.limitS) return "Took too long in " + state + ".";
 
         if (volts >= MIN_RUNNING_VOLTS) voltsOkS = now;
@@ -346,7 +366,9 @@ public final class FlywheelTuner {
         last = MotorCommand.OFF;
         voltsOkS = now;
         passes = 0;
-        verifyRetried = false;
+        verifyRetries = 0;
+        setFTries = 0;
+        tuneRpm = motor == Motor.LOWER ? lowerTarget : upperTarget;
         motorStart = now;
         boolean another = motor == Motor.LOWER && !Double.isNaN(upperTarget);
         motorBudgetS = (TIME_LIMIT_S - (now - startS)) / (another ? 2 : 1);
@@ -430,7 +452,7 @@ public final class FlywheelTuner {
 
     private double timeInState() { return now - stateStart; }
 
-    private double target() { return motor == Motor.LOWER ? lowerTarget : upperTarget; }
+    private double target() { return tuneRpm; }
 
     /** Two decimals, so the pasted numbers are exactly the ones applied. */
     private static Gains rounded(Gains g) {

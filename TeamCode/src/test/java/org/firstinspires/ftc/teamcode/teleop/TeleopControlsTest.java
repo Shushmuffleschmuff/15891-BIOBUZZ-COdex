@@ -311,8 +311,8 @@ public class TeleopControlsTest {
         Config.Flywheel.LOWER_RPM = 3000.0;
         Config.Flywheel.UPPER_RPM = 4000.0;
         TeleopControls.changeRpm(1);
-        assertEquals(3020.0, Config.Flywheel.LOWER_RPM, EPS);
-        assertEquals(4020.0, Config.Flywheel.UPPER_RPM, EPS);
+        assertEquals(3050.0, Config.Flywheel.LOWER_RPM, EPS);
+        assertEquals(4050.0, Config.Flywheel.UPPER_RPM, EPS);
         TeleopControls.changeRpm(-1);
         TeleopControls.changeRpm(0);
         assertEquals(3000.0, Config.Flywheel.LOWER_RPM, EPS);

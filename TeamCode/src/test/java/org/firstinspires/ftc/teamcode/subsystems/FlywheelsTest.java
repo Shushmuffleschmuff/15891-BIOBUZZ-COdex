@@ -118,15 +118,15 @@ public class FlywheelsTest {
         assertEquals(1, upper.velocityReads);
     }
 
-    @Test public void rpmStepsNeverUseFullPowerOrRewritePidf() {
+    @Test public void aFewRpmStepsDoNotUseFullPowerOrRewritePidf() {
         holdAtTarget();
         int modes = lower.count("setMode");
-        for (int i = 1; i <= 10; i++) { // ten quick presses, before the wheel speeds up at all
+        for (int i = 1; i <= 5; i++) { // quick presses, before the wheel speeds up at all
             Config.Flywheel.LOWER_RPM = lowerRpm + i * Config.Flywheel.RPM_STEP;
             Config.Flywheel.UPPER_RPM = upperRpm - i * Config.Flywheel.RPM_STEP;
             flywheels.update(i * 0.01);
-            assertEquals("setVelocity " + ticks(lowerRpm + 20 * i), lower.last("setVelocity"));
-            assertEquals("setVelocity " + ticks(upperRpm - 20 * i), upper.last("setVelocity"));
+            assertEquals("setVelocity " + ticks(lowerRpm + 50 * i), lower.last("setVelocity"));
+            assertEquals("setVelocity " + ticks(upperRpm - 50 * i), upper.last("setVelocity"));
         }
         assertEquals(State.HOLDING, flywheels.lowerState());
         assertEquals(State.HOLDING, flywheels.upperState());

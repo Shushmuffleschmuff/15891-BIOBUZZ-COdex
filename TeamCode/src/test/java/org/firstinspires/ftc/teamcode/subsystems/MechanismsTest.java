@@ -58,18 +58,16 @@ public class MechanismsTest {
     }
 
     @Test public void flowerBarKeepsTheWorkingPositions() {
-        FlowerBar bar = new FlowerBar(a.as(Servo.class), b.as(Servo.class));
+        FlowerBar bar = new FlowerBar(a.as(Servo.class));
         assertFalse(bar.isDown());
-        assertEquals("setPosition 0.75", a.last("setPosition"));
-        assertEquals("setPosition 0.34", b.last("setPosition"));
+        assertEquals("setPosition 0.34", a.last("setPosition"));
         bar.toggle();
         bar.update();
         assertTrue(bar.isDown());
-        assertEquals("setPosition 0.0", a.last("setPosition"));
-        assertEquals("setPosition 0.76", b.last("setPosition"));
+        assertEquals("setPosition 0.76", a.last("setPosition"));
         assertEquals(2, a.count("setPosition"));
         bar.toggle();
-        assertEquals("setPosition 0.75", a.last("setPosition"));
+        assertEquals("setPosition 0.34", a.last("setPosition"));
     }
 
     @Test public void intakeKeepsDirectionAndPower() {
@@ -128,7 +126,7 @@ public class MechanismsTest {
         Hood h = new Hood(a.as(Servo.class), null);
         h.update();
         assertFalse(h.isAvailable());
-        FlowerBar bar = new FlowerBar(null, a.as(Servo.class));
+        FlowerBar bar = new FlowerBar((Servo) null);
         bar.toggle();
         assertFalse(bar.isAvailable());
         assertTrue(a.writes.isEmpty());

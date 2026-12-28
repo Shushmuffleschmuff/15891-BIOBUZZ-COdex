@@ -16,8 +16,7 @@ Ports come from the team's older port list. Check each one against the real wiri
 | Lower shooter | `lower_shooter_motor` (old `pol_shooter`) | Motor | Expansion | 1 |
 | Intake | `intake` (old `in`) | Motor | Expansion | 2 |
 | Turret | `turret_rotator` | Motor with encoder | **not known** | **not known** |
-| Flower bar right | `flower_bar_r` | Servo | Control | 0 |
-| Flower bar left | `flower_bar_l` | Servo | Expansion | 0 |
+| Flower bar | `flower_bar_r` | Servo | Control | 0 |
 | Hood left | `hood_l` | Servo | **not known** | **not known** |
 | Hood right | `hood_r` | Servo | **not known** | **not known** |
 | Gate | `gate` | Servo | **not known** | **not known** |

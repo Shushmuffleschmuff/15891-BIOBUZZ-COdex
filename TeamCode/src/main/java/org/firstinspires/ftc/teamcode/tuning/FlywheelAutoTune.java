@@ -20,7 +20,7 @@ import java.util.List;
 
 /**
  * Finds the flywheel PIDF and bang-bang settings by itself. Robot on blocks, NO POLLEN, charged battery.
- * PLAY starts it, B aborts, STOP always cuts the power. It takes up to 2 minutes.
+ * PLAY starts it, B aborts, STOP always cuts the power. It takes 1 to 5 minutes.
  * When it passes, TeleOp uses the new values until the robot restarts. To keep them, copy the lines
  * on the Driver Station into Config.Flywheel. FlywheelTuner decides what to do; this class only
  * reads the sensors, runs the motor and shows the screen.
@@ -63,7 +63,8 @@ public class FlywheelAutoTune extends LinearOpMode {
                 double now = getRuntime();
                 boolean screenDue = now >= nextScreenS;
                 if (screenDue) volts = readBattery();
-                if (gamepad1.b || gamepad2.b) tuner.abort();
+                // Start+B pairs a gamepad, so it must not count as B.
+                if ((gamepad1.b && !gamepad1.start) || (gamepad2.b && !gamepad2.start)) tuner.abort();
                 tune(now);
                 if (screenDue) {
                     nextScreenS = now + SCREEN_EVERY_S;
@@ -171,7 +172,7 @@ public class FlywheelAutoTune extends LinearOpMode {
     private void showStartScreen() {
         telemetry.addLine("FLYWHEEL AUTO TUNE");
         telemetry.addLine("Robot on blocks. NO POLLEN. Hands clear. Charged battery.");
-        telemetry.addLine("PLAY starts it by itself (up to 2 minutes). B aborts.");
+        telemetry.addLine("PLAY starts it by itself (1 to 5 minutes). B aborts.");
         telemetry.addData("Lower motor", lower == null ? "NOT FOUND, will be skipped" : "found");
         telemetry.addData("Upper motor", upper == null ? "NOT FOUND, will be skipped" : "found");
         telemetry.update();
@@ -183,7 +184,7 @@ public class FlywheelAutoTune extends LinearOpMode {
         double target = tuner.commandedRpm();
         telemetry.addData("State", tuner.state());
         if (!tuner.state().isOver()) {
-            telemetry.addData("Motor", "%s, %.0f s of 120, B aborts", tuner.motor(), tuner.elapsedS());
+            telemetry.addData("Motor", "%s, %.0f s of 300, B aborts", tuner.motor(), tuner.elapsedS());
             telemetry.addData("Speed", "%.0f RPM (asked for %.0f)", rpm, target);
             telemetry.addLine(tuner.detail());
         } else {

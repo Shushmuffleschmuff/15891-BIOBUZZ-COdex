@@ -62,8 +62,7 @@ public final class Config {
         public static final String HOOD_LEFT = "hood_l";
         public static final String HOOD_RIGHT = "hood_r";
         public static final boolean HOOD_RIGHT_REVERSED = true;
-        public static final String FLOWER_LEFT = "flower_bar_l";
-        public static final String FLOWER_RIGHT = "flower_bar_r";
+        public static final String FLOWER_BAR = "flower_bar_r";
         public static final String PINPOINT = "pinpoint";
 
         /** Backup heading for when the Pinpoint is lost: the IMU inside a REV hub. */
@@ -123,7 +122,7 @@ public final class Config {
         @Sorter(sort = 10) public static double UPPER_F = 9.5;
 
         /** D-pad right / left changes both targets by this much. */
-        public static final double RPM_STEP = 20.0;
+        public static final double RPM_STEP = 50.0;
         /** Within this many RPM of target counts as up to speed. */
         @Sorter(sort = 11) public static double READY_WITHIN_RPM = 150.0;
 
@@ -140,13 +139,14 @@ public final class Config {
         private Turret() { }
 
         /** Power per degree, per degree-second, per degree/second. */
-        @Sorter(sort = 1) public static double P = 0.015;
-        @Sorter(sort = 2) public static double I = 0.02;
-        @Sorter(sort = 3) public static double D = 0.001;
+        @Sorter(sort = 1) public static double P = 0.035;
+        @Sorter(sort = 2) public static double I = 0.03;
+        @Sorter(sort = 3) public static double D = 0.003;
         /** Power per degree/second the target angle is moving, so the turret keeps up while the robot
          *  turns. Starts at 1 / (312 RPM / 4 * 6), the turret's free speed at full power. */
         @Sorter(sort = 4) public static double TURN_FEEDFORWARD = 0.0021;
-        @Sorter(sort = 5) public static double MAX_POWER = 0.30;
+        /** Lower this first if the turret swings too hard. If it wobbles, lower P. */
+        @Sorter(sort = 5) public static double MAX_POWER = 0.80;
         /** Added to every aim, degrees, positive counter-clockwise. Use it if shots land to one side. */
         @Sorter(sort = 6) public static double AIM_OFFSET_DEG = 0.0;
         /** Travel either side of straight ahead. CHECK against the real wiring before widening. */
@@ -170,10 +170,8 @@ public final class Config {
         @Sorter(sort = 1) public static double HOOD = 0.40;
         @Sorter(sort = 2) public static double GATE_OPEN = 1.0;
         @Sorter(sort = 3) public static double GATE_CLOSED = 0.5;
-        @Sorter(sort = 4) public static double FLOWER_LEFT_UP = 0.75;
-        @Sorter(sort = 5) public static double FLOWER_RIGHT_UP = 0.34;
-        @Sorter(sort = 6) public static double FLOWER_LEFT_DOWN = 0.0;
-        @Sorter(sort = 7) public static double FLOWER_RIGHT_DOWN = 0.76;
+        @Sorter(sort = 4) public static double FLOWER_UP = 0.34;
+        @Sorter(sort = 5) public static double FLOWER_DOWN = 0.76;
 
         public static final double HOOD_MIN = 0.10;
         public static final double HOOD_MAX = 0.90;

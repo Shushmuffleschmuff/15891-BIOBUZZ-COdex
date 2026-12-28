@@ -28,7 +28,7 @@ public class FlywheelTunerTest {
 
     /** Runs 8 ms robot loops until the tuner is over, or reaches stopAt. */
     private void run(FlywheelTuner t, State stopAt) {
-        for (int loop = 0; loop < 130 / 0.008 && !t.state().isOver() && t.state() != stopAt; loop++) {
+        for (int loop = 0; loop < 310 / 0.008 && !t.state().isOver() && t.state() != stopAt; loop++) {
             boolean isLower = t.motor() == Motor.LOWER;
             FlywheelSim active = isLower ? lower : upper;
             FlywheelSim other = isLower ? upper : lower;
@@ -208,16 +208,41 @@ public class FlywheelTunerTest {
         assertNull(t.result(Motor.LOWER));
     }
 
-    @Test public void unreachableTargetStops() {
-        FlywheelTuner t = tuner(5600, UPPER_TARGET);
+    @Test public void aTargetThatIsTooFastIsTunedAtALowerSpeed() {
+        FlywheelTuner t = tuner(5600, Double.NaN);
+        run(t, null);
+        assertEndedSafely(t, State.DONE);
+        assertTrue(t.message(), t.message().contains("tops out"));
+        assertNotNull(t.result(Motor.LOWER));
+    }
+
+    @Test public void aWheelThatIsFarTooSlowStops() {
+        FlywheelTuner t = tuner(13000, Double.NaN);
         run(t, null);
         assertEndedSafely(t, State.FAILED);
-        assertTrue(t.message(), t.message().contains("tops out"));
-        assertNull(t.result(Motor.LOWER));
+        assertTrue(t.message(), t.message().contains("rubbing"));
+    }
+
+    /** The first version gave up on most of these before it reached the target speed. */
+    @Test public void finishesOnHeavyStiffAndWeaklyPoweredWheels() {
+        for (double volts : new double[] {12.8, 12.0, 11.4}) {
+            for (double freeRpm : new double[] {4400, 6000}) {
+                for (double tau : new double[] {0.6, 3, 6}) {
+                    for (double friction : new double[] {0.03, 0.10}) {
+                        lower = new FlywheelSim(freeRpm, tau, friction);
+                        lower.restingVolts = volts;
+                        FlywheelTuner t = tuner(LOWER_TARGET, Double.NaN);
+                        run(t, null);
+                        assertEquals(volts + " V, " + freeRpm + " RPM, tau " + tau + ", friction " + friction
+                                + ": " + t.message(), State.DONE, t.state());
+                    }
+                }
+            }
+        }
     }
 
     @Test public void lowBatteryNeverSpins() {
-        lower.restingVolts = 11.0;
+        lower.restingVolts = 10.0;
         FlywheelTuner t = tuner(LOWER_TARGET, UPPER_TARGET);
         run(t, null);
         assertEndedSafely(t, State.FAILED);
@@ -253,7 +278,7 @@ public class FlywheelTunerTest {
                 double now = start;
                 double ticks = lower.ticks();
                 Random random = new Random(kind);
-                while (!t.state().isOver() && now < start + 125) {
+                while (!t.state().isOver() && now < start + 310) {
                     now += 0.02;
                     double hub = 0;
                     double volts = 12.8;
