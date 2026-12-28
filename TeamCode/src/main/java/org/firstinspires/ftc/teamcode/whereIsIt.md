@@ -66,3 +66,8 @@ Path visualizer: https://visualizer.pedropathing.com/
 2. Join the robot's WiFi. Ask a team member for the password; don't write it in this repo.
 3. Run `adb connect 192.168.43.1`. The robot appears in Android Studio's device list.
 4. When finished, run `adb disconnect`.
+
+## If the robot shows "Fatal ... error occurred while running Sloth"
+Sloth comes with Pedro's tuning library. Version 0.3.2 crashes if the Control Hub has old OnBotJava code on it, so
+`build.dependencies.gradle` keeps it on 0.3.0. Don't remove that line when updating Pedro. New classes marked
+`@Configurable` also need `@Pinned`, or changing them in Panels does nothing.

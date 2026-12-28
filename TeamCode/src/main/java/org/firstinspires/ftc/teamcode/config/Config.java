@@ -6,6 +6,8 @@ import com.qualcomm.hardware.rev.RevHubOrientationOnRobot.LogoFacingDirection;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot.UsbFacingDirection;
 import com.qualcomm.robotcore.hardware.DcMotorSimple.Direction;
 
+import dev.frozenmilk.sinister.loading.Pinned;
+
 /**
  * The one place to change robot settings. Every OpMode reads these values.
  *
@@ -103,7 +105,8 @@ public final class Config {
         public static final double TRIGGER_DEADBAND = 0.15;
     }
 
-    @Configurable
+    // @Pinned: without it Sloth gives the robot code its own copy, and Panels changes do nothing.
+    @Configurable @Pinned
     public static final class Flywheel {
         private Flywheel() { }
 
@@ -132,7 +135,7 @@ public final class Config {
         public static final double TICKS_PER_REV = 28.0;
     }
 
-    @Configurable
+    @Configurable @Pinned
     public static final class Turret {
         private Turret() { }
 
@@ -160,7 +163,7 @@ public final class Config {
     }
 
     /** All positions 0.0 to 1.0. */
-    @Configurable
+    @Configurable @Pinned
     public static final class Servos {
         private Servos() { }
 
@@ -177,7 +180,7 @@ public final class Config {
         public static final double SORTER_PARKED = 0.675;
     }
 
-    @Configurable
+    @Configurable @Pinned
     public static final class Feed {
         private Feed() { }
 
