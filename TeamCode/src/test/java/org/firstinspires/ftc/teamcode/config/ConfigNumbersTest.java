@@ -12,12 +12,14 @@ import org.junit.Test;
  */
 public class ConfigNumbersTest {
     @Test public void flowerBarHoodAndIntake() {
-        assertEquals(0.75, Config.Servos.FLOWER_LEFT_UP, 0);
-        assertEquals(0.34, Config.Servos.FLOWER_RIGHT_UP, 0);
-        assertEquals(0.0, Config.Servos.FLOWER_LEFT_DOWN, 0);
-        assertEquals(0.76, Config.Servos.FLOWER_RIGHT_DOWN, 0);
+        assertEquals(0.34, Config.Servos.FLOWER_UP, 0);
+        assertEquals(0.76, Config.Servos.FLOWER_DOWN, 0);
         assertEquals(0.40, Config.Servos.HOOD, 0);
         assertEquals(0.9, Config.Feed.INTAKE_POWER, 0);
+    }
+
+    @Test public void dpadChangesRpmBy50() {
+        assertEquals(50.0, Config.Flywheel.RPM_STEP, 0);
     }
 
     @Test public void resetCornersAre33950sMovedToTheRight() {

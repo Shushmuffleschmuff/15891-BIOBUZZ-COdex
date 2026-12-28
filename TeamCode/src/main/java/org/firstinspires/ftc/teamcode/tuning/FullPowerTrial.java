@@ -8,8 +8,8 @@ package org.firstinspires.ftc.teamcode.tuning;
 final class FullPowerTrial {
     enum Step { SLOWING_DOWN, FULL_POWER, SETTLING, FINISHED }
 
-    static final double SLOW_DOWN_MAX_S = 12.0;
-    static final double FULL_POWER_MAX_S = 4.0;
+    static final double SLOW_DOWN_MAX_S = 30.0;
+    static final double FULL_POWER_MAX_S = 8.0;
     static final double SETTLE_MAX_S = 1.5;
     /** Speed must stay in the ready band this long to count as settled. */
     static final double STAY_S = 0.3;

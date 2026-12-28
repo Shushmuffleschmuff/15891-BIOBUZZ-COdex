@@ -5,22 +5,17 @@ import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.config.Config;
 
-/** Two-servo flower bar. Starts up. */
+/** Flower bar, moved by one servo. Starts up. */
 public class FlowerBar {
-    private final LiveServo left;
-    private final LiveServo right;
+    private final LiveServo servo;
     private boolean down;
 
     public FlowerBar(HardwareMap map) {
-        this(Hardware.find(map, Servo.class, Config.Names.FLOWER_LEFT),
-                Hardware.find(map, Servo.class, Config.Names.FLOWER_RIGHT));
+        this(Hardware.find(map, Servo.class, Config.Names.FLOWER_BAR));
     }
 
-    FlowerBar(Servo leftServo, Servo rightServo) {
-        // One servo alone would twist the bar, so both are needed.
-        boolean both = leftServo != null && rightServo != null;
-        left = both ? new LiveServo(leftServo) : null;
-        right = both ? new LiveServo(rightServo) : null;
+    FlowerBar(Servo flowerServo) {
+        servo = flowerServo == null ? null : new LiveServo(flowerServo);
         up();
     }
 
@@ -28,7 +23,7 @@ public class FlowerBar {
     public void down() { move(true); }
     public void toggle() { move(!down); }
     public boolean isDown() { return down; }
-    public boolean isAvailable() { return left != null; }
+    public boolean isAvailable() { return servo != null; }
 
     /** Applies position changes made in Panels. */
     public void update() { move(down); }
@@ -36,7 +31,6 @@ public class FlowerBar {
     private void move(boolean nextDown) {
         if (!isAvailable()) return;
         down = nextDown;
-        left.set(down ? Config.Servos.FLOWER_LEFT_DOWN : Config.Servos.FLOWER_LEFT_UP);
-        right.set(down ? Config.Servos.FLOWER_RIGHT_DOWN : Config.Servos.FLOWER_RIGHT_UP);
+        servo.set(down ? Config.Servos.FLOWER_DOWN : Config.Servos.FLOWER_UP);
     }
 }
