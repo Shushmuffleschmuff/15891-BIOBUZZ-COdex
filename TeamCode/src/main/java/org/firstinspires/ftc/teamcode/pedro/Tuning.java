@@ -1,32 +1,36 @@
 package org.firstinspires.ftc.teamcode.pedro;
 
-import com.pedropathing.algorithm.Foresight;
-import com.pedropathing.revhub.drivetrains.Mecanum;
-import com.pedropathing.revhub.localizers.PinpointLocalizer;
 import com.pedropathing.tuning.autotune.Procedure;
 import com.pedropathing.tuning.autotune.Tuner;
 
 import org.firstinspires.ftc.teamcode.pedro.procedures.ForesightTuner;
 import org.firstinspires.ftc.teamcode.pedro.procedures.MecanumTuner;
-import org.firstinspires.ftc.teamcode.pedro.procedures.OTOSTuner;
 import org.firstinspires.ftc.teamcode.pedro.procedures.PinpointTuner;
 import org.firstinspires.ftc.teamcode.pedro.procedures.Tests;
 
+/**
+ * The tuners listed on the auto-tune page. Run them in number order; see whereIsIt.md.
+ * The other files in procedures/ are for odometry this robot does not have.
+ */
 public class Tuning {
-    @Tuner
+    @Tuner(name = "1. Mecanum Tuner")
     public static Procedure mecanumTuner() {
         return new MecanumTuner();
     }
-    @Tuner
+
+    @Tuner(name = "2. Pinpoint Tuner")
     public static Procedure pinpointTuner() {
         return new PinpointTuner();
     }
-    @Tuner
+
+    @Tuner(name = "3. Foresight Tuner")
     public static Procedure foresightTuner() {
-        return new ForesightTuner((hardwareMap) -> new PinpointLocalizer(hardwareMap, Constants.localizerConfig), (hardwareMap) -> new Mecanum(hardwareMap, Constants.drivetrainConfig));
+        return new ForesightTuner(Constants::createLocalizer, Constants::createDrivetrain);
     }
-    @Tuner
+
+    /** Localization, Odometry, Driving and Pose tests work before the Foresight Tuner is run. */
+    @Tuner(name = "4. Tests")
     public static Procedure tests() {
-        return new Tests(hardwareMap -> new Mecanum(hardwareMap, Constants.drivetrainConfig), (hardwareMap -> new PinpointLocalizer(hardwareMap, Constants.localizerConfig)), () -> new Foresight(Constants.foresightConfig));
+        return new Tests(Constants::createDrivetrain, Constants::createLocalizer, Constants::createForesight);
     }
 }

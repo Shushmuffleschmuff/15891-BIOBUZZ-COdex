@@ -1,166 +1,193 @@
 package org.firstinspires.ftc.teamcode.config;
 
-import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.bylazar.configurables.annotations.Configurable;
+import com.bylazar.configurables.annotations.Sorter;
+import com.qualcomm.hardware.rev.RevHubOrientationOnRobot.LogoFacingDirection;
+import com.qualcomm.hardware.rev.RevHubOrientationOnRobot.UsbFacingDirection;
+import com.qualcomm.robotcore.hardware.DcMotorSimple.Direction;
 
 /**
- * The one place to change robot settings. TeleOp, autonomous and the test OpModes all
- * read these values, so an edit here applies everywhere after a rebuild.
+ * The one place to change robot settings. Every OpMode reads these values.
  *
- * Contents, in order:
- *   1. Drivetrain         motor names, directions, driver speeds, coast/brake
- *   2. Shooters           names, directions, RPM targets, PIDF
- *   3. Intake             name, direction, power
- *   4. Turret             name, gearing, PID, limits
- *   5. Hood               servo names, positions, step size
- *   6. Flower bar         servo names, up/down positions
- *   7. Driver controls    trigger deadband, pose-reset corner
- *   8. Autonomous timing  waits used by TipsX2 and v2
+ * Contents:
+ *   Names        hardware names and motor directions (rebuild to change)
+ *   Field        reset corner and robot size (rebuild to change)
+ *   Drive        driver speeds and coast/brake (rebuild to change)
+ *   Flywheel     target RPM and PIDF                         [live in Panels]
+ *   Turret       aim PID, limits, aim offset                 [live in Panels]
+ *   Servos       hood, gate and flower bar positions         [live in Panels]
+ *   Feed         intake power and shooting timing            [live in Panels]
  *
- * Kept elsewhere: Pedro path-following and odometry tuning (pedro/Constants.java) and
- * path coordinates (each autonomous file).
+ * Live values apply as soon as they are entered in Panels and go back to the numbers below when
+ * the robot restarts. Copy the good ones here to keep them.
+ *
+ * Pedro and Pinpoint tuning results go in pedro/Constants.java.
  */
 public final class Config {
     private Config() { }
 
-    // ===== 1. Drivetrain =====
-    // Names and directions are also used by Pedro (pedro/Constants.java).
-    public static final String FRONT_LEFT = "fl";
-    public static final DcMotorSimple.Direction FL_DIRECTION = DcMotorSimple.Direction.REVERSE;
+    /** Names must match the Driver Station configuration. OLD_ names are tried second. */
+    public static final class Names {
+        private Names() { }
 
-    public static final String FRONT_RIGHT = "fr";
-    public static final DcMotorSimple.Direction FR_DIRECTION = DcMotorSimple.Direction.FORWARD;
+        public static final String FRONT_LEFT = "fl";
+        public static final String FRONT_RIGHT = "fr";
+        public static final String BACK_LEFT = "bl";
+        public static final String BACK_RIGHT = "br";
+        public static final Direction FRONT_LEFT_DIRECTION = Direction.REVERSE;
+        public static final Direction FRONT_RIGHT_DIRECTION = Direction.FORWARD;
+        public static final Direction BACK_LEFT_DIRECTION = Direction.REVERSE;
+        public static final Direction BACK_RIGHT_DIRECTION = Direction.FORWARD;
 
-    public static final String BACK_LEFT = "bl";
-    public static final DcMotorSimple.Direction BL_DIRECTION = DcMotorSimple.Direction.REVERSE;
+        public static final String LOWER_SHOOTER = "lower_shooter_motor";
+        public static final String OLD_LOWER_SHOOTER = "pol_shooter";
+        public static final Direction LOWER_SHOOTER_DIRECTION = Direction.REVERSE;
+        public static final String UPPER_SHOOTER = "upper_shooter_motor";
+        public static final String OLD_UPPER_SHOOTER = "nec_shooter";
+        public static final Direction UPPER_SHOOTER_DIRECTION = Direction.FORWARD;
 
-    public static final String BACK_RIGHT = "br";
-    public static final DcMotorSimple.Direction BR_DIRECTION = DcMotorSimple.Direction.FORWARD;
+        public static final String INTAKE = "intake";
+        public static final String OLD_INTAKE = "in";
+        public static final Direction INTAKE_DIRECTION = Direction.REVERSE;
 
-    // Driver speed multipliers: gamepad 1 D-pad up / down.
-    public static final double DRIVE_SPEED_FULL = 1.0;
-    public static final double DRIVE_SPEED_SLOW = 0.5;
-    // What the wheels do in TeleOp when the sticks are released: FLOAT coasts, BRAKE holds.
-    public static final DcMotor.ZeroPowerBehavior TELEOP_DRIVE_ZERO_POWER = DcMotor.ZeroPowerBehavior.FLOAT;
+        public static final String TURRET = "turret_rotator";
+        /** Must make a positive angle turn the turret counter-clockwise seen from above. */
+        public static final Direction TURRET_DIRECTION = Direction.FORWARD;
 
-    // Odometry computer.
-    public static final String PINPOINT = "pinpoint";
+        public static final String GATE = "gate";
+        /** The old sorter servo. If it is still configured it is parked out of the pollen's way. */
+        public static final String SORTER = "sort";
+        public static final String HOOD_LEFT = "hood_l";
+        public static final String HOOD_RIGHT = "hood_r";
+        public static final boolean HOOD_RIGHT_REVERSED = true;
+        public static final String FLOWER_LEFT = "flower_bar_l";
+        public static final String FLOWER_RIGHT = "flower_bar_r";
+        public static final String PINPOINT = "pinpoint";
 
-    // ===== 2. Shooters =====
-    // These replace the old pol_shooter / nec_shooter names.
-    public static final String SHOOTER_1 = "lower_shooter_motor";
-    public static final String SHOOTER_2 = "upper_shooter_motor";
+        /** Backup heading for when the Pinpoint is lost: the IMU inside a REV hub. */
+        public static final String IMU = "imu";
+        /** CHECK: how that hub is mounted. Turning the robot left must raise the IMU heading. */
+        public static final LogoFacingDirection HUB_LOGO = LogoFacingDirection.UP;
+        public static final UsbFacingDirection HUB_USB = UsbFacingDirection.FORWARD;
+    }
 
-    // Starting direction assumptions carried over from the old shooter configuration.
-    // Confirm motor direction on blocks before running the flywheels at speed.
-    public static final DcMotorSimple.Direction SHOOTER_1_DIRECTION = DcMotorSimple.Direction.REVERSE;
-    public static final DcMotorSimple.Direction SHOOTER_2_DIRECTION = DcMotorSimple.Direction.FORWARD;
+    /**
+     * Field frame, the same as team 33950: inches, origin at the field centre, +X toward the BLUE
+     * side, +Y away from the audience, heading radians counter-clockwise from +X.
+     */
+    public static final class Field {
+        private Field() { }
 
-    // Shooter encoder scaling: the existing code assumes 28 encoder ticks per
-    // motor revolution. Verify this matches the actual shooter motor/encoder.
-    public static final double SHOOTER_ENCODER_TICKS_PER_REV = 28.0;
+        /** Inside face of the walls (FIRST CAD, as used by 33950). */
+        public static final double WALL_IN = 70.674;
+        /** Drive centre to the robot's back, inches. MEASURE: this is 33950's robot. */
+        public static final double ROBOT_CENTRE_TO_BACK_IN = 7.8;
+        /** Robot width, inches. MEASURE: this is 33950's robot. */
+        public static final double ROBOT_WIDTH_IN = 17.84;
+        /** How long X must be held to reset, seconds. */
+        public static final double RESET_HOLD_S = 0.5;
+        /** Backup aiming only: keep holding X this long in the corner to go back to the Pinpoint. */
+        public static final double PINPOINT_RETURN_HOLD_S = 2.0;
+    }
 
-    // Starting velocity setpoints retained from the previous season's code.
-    // Both motors receive independent setpoints and independent PIDF gains.
-    public static final double SHOOTER_1_RPM = 3500.0;
-    public static final double SHOOTER_2_RPM = 4150.0;
+    public static final class Drive {
+        private Drive() { }
 
-    // RPM subtracted from both shooters for autonomous "runShooterSlower" shots.
-    public static final double SHOOTER_AUTON_RPM_DROP = 20.0;
+        public static final double FULL_SPEED = 1.0;
+        /** D-pad up switches between full and slow. TeleOp always starts at full. */
+        public static final double SLOW_SPEED = 0.5;
+        /** false = coast when the sticks are released. */
+        public static final boolean BRAKE_IN_TELEOP = false;
+        /** Robot top speed, in/s. Used only to reject impossible Pinpoint readings. */
+        public static final double MAX_SPEED_IN_PER_S = 60.0;
+        public static final double TRIGGER_DEADBAND = 0.15;
+    }
 
-    // Starting PIDF values: shooter 1 values came from the previous code.
-    // Shooter 2 starts with the same values and must be tuned independently.
-    public static final double SHOOTER_1_P = 56.8;
-    public static final double SHOOTER_1_I = 0.7;
-    public static final double SHOOTER_1_D = 10.0;
-    public static final double SHOOTER_1_F = 9.5;
+    @Configurable
+    public static final class Flywheel {
+        private Flywheel() { }
 
-    public static final double SHOOTER_2_P = 56.8;
-    public static final double SHOOTER_2_I = 0.7;
-    public static final double SHOOTER_2_D = 10.0;
-    public static final double SHOOTER_2_F = 9.5;
+        @Sorter(sort = 1) public static double LOWER_RPM = 3500.0;
+        @Sorter(sort = 2) public static double LOWER_P = 56.8;
+        @Sorter(sort = 3) public static double LOWER_I = 0.7;
+        @Sorter(sort = 4) public static double LOWER_D = 10.0;
+        @Sorter(sort = 5) public static double LOWER_F = 9.5;
 
-    // ===== 3. Intake =====
-    public static final String INTAKE = "intake";
-    public static final DcMotorSimple.Direction IN_DIRECTION = DcMotorSimple.Direction.REVERSE;
-    public static final double INTAKE_POWER = 0.9;
+        @Sorter(sort = 6) public static double UPPER_RPM = 4150.0;
+        @Sorter(sort = 7) public static double UPPER_P = 56.8;
+        @Sorter(sort = 8) public static double UPPER_I = 0.7;
+        @Sorter(sort = 9) public static double UPPER_D = 10.0;
+        @Sorter(sort = 10) public static double UPPER_F = 9.5;
 
-    // ===== 4. Turret =====
-    // The motor turns four times for one full turret revolution.
-    // The controller measures turret angle from the encoder position at OpMode init.
-    public static final String TURRET = "turret_rotator";
-    public static final DcMotorSimple.Direction TURRET_DIRECTION = DcMotorSimple.Direction.FORWARD;
-    public static final double TURRET_GEAR_REDUCTION = 4.0;
-    public static final double TURRET_MAX_ROTATION_DEGREES = 360.0;
-    // goBILDA Yellow Jacket 312 RPM motor: 537.7 encoder ticks per gearbox
-    // output-shaft revolution. The external 4:1 reduction means the turret
-    // needs 537.7 * 4 = 2150.8 ticks for one full 360-degree revolution.
-    public static final double TURRET_MOTOR_TICKS_PER_OUTPUT_REV = 537.7;
-    // Keep jogging disabled until motor direction, startup reference, and
-    // full mechanical travel have been verified with the robot safely supported.
-    public static final boolean TURRET_MANUAL_CONTROL_ENABLED = false;
-    public static final double TURRET_MANUAL_DEGREES_PER_SECOND = 120.0;
-    // PID gains are in output-power per degree (P), per degree-second (I), and
-    // per degree/second (D). These are conservative starting values, not tuned.
-    public static final double TURRET_KP = 0.015;
-    public static final double TURRET_KI = 0.0;
-    public static final double TURRET_KD = 0.001;
-    public static final double TURRET_KF = 0.0;
-    public static final double TURRET_MAX_POWER = 0.30;
-    public static final double TURRET_TOLERANCE_DEGREES = 0.5;
+        /** D-pad right / left changes both targets by this much. */
+        public static final double RPM_STEP = 20.0;
+        /** Within this many RPM of target counts as up to speed. */
+        @Sorter(sort = 11) public static double READY_WITHIN_RPM = 150.0;
 
-    // ===== 5. Hood =====
-    // The servos face opposite directions; the right servo is reversed
-    // in software so both receive the same logical hood position.
-    public static final String HOOD_LEFT = "hood_l";
-    public static final String HOOD_RIGHT = "hood_r";
-    public static final boolean HOOD_RIGHT_REVERSED = true;
-    public static final double HOOD_INITIAL_POSITION = 0.50;
-    public static final double HOOD_MIN_POSITION = 0.10;
-    public static final double HOOD_MAX_POSITION = 0.90;
-    public static final double HOOD_ADJUST_STEP = 0.01;
+        /** Bang-bang: this far below target, or more, the motor gets full power. 0 turns it off. */
+        @Sorter(sort = 12) public static double FULL_POWER_BELOW_RPM = 300.0;
+        /** Full power ends this far below target and the PIDF takes over. Raise it if it overshoots. */
+        @Sorter(sort = 13) public static double FULL_POWER_ENDS_RPM = 100.0;
 
-    // ===== 6. Flower bar =====
-    public static final String FLOWER_PLUNGER_LEFT = "flower_bar_l";
-    public static final String FLOWER_PLUNGER_RIGHT = "flower_bar_r";
+        public static final double TICKS_PER_REV = 28.0;
+    }
 
-    // Servo positions, 0.0 to 1.0. The servos are mounted differently, so tune each side.
-    public static final double FLOWER_LEFT_UP = 0.75;
-    public static final double FLOWER_RIGHT_UP = 0.34;
-    public static final double FLOWER_LEFT_DOWN = 0.0;
-    public static final double FLOWER_RIGHT_DOWN = 0.76;
+    @Configurable
+    public static final class Turret {
+        private Turret() { }
 
-    // ===== 7. Driver controls =====
-    public static final double TRIGGER_DEADBAND = 0.15;
-    // Pose set at TeleOp init and when gamepad 1 X is pressed (inches, inches, radians).
-    public static final double RESET_POSE_X = 0.0;
-    public static final double RESET_POSE_Y = 0.0;
-    public static final double RESET_POSE_HEADING = 0.0;
+        /** Power per degree, per degree-second, per degree/second. */
+        @Sorter(sort = 1) public static double P = 0.015;
+        @Sorter(sort = 2) public static double I = 0.02;
+        @Sorter(sort = 3) public static double D = 0.001;
+        /** Power per degree/second the target angle is moving, so the turret keeps up while the robot
+         *  turns. Starts at 1 / (312 RPM / 4 * 6), the turret's free speed at full power. */
+        @Sorter(sort = 4) public static double TURN_FEEDFORWARD = 0.0021;
+        @Sorter(sort = 5) public static double MAX_POWER = 0.30;
+        /** Added to every aim, degrees, positive counter-clockwise. Use it if shots land to one side. */
+        @Sorter(sort = 6) public static double AIM_OFFSET_DEG = 0.0;
+        /** Travel either side of straight ahead. CHECK against the real wiring before widening. */
+        @Sorter(sort = 7) public static double MIN_DEG = -180.0;
+        @Sorter(sort = 8) public static double MAX_DEG = 180.0;
 
-    // ===== 8. Autonomous timing (milliseconds) =====
-    public static final int AUTO_INTAKE_REVERSE_MS = 100;
+        /** Gamepad 2's bumpers move the aim this much per press. */
+        @Sorter(sort = 9) public static double NUDGE_DEG = 2.0;
 
-    public static final int TIPS_FIRST_SPINUP_MS = 1250;
-    public static final int TIPS_FIRST_FEED_MS = 2000;
-    public static final int TIPS_LATER_FEED_MS = 1750;
-    public static final int TIPS_FLOWER_BAR_SETTLE_MS = 500;
-    public static final int TIPS_FLOWER_PICKUP_MS = 2500;
+        public static final double TOLERANCE_DEG = 0.5;
+        public static final double ON_TARGET_DEG = 2.0;
+        /** 537.7 ticks per motor output turn, geared 4:1 to the turret. */
+        public static final double TICKS_PER_DEGREE = 537.7 * 4.0 / 360.0;
+    }
 
-    public static final int V2_FIRST_SPINUP_MS = 2000;
-    public static final int V2_SECOND_SPINUP_MS = 4000;
-    public static final int V2_FEED_MS = 3000;
+    /** All positions 0.0 to 1.0. */
+    @Configurable
+    public static final class Servos {
+        private Servos() { }
 
-    // ===== Legacy names: do not edit, change the values above =====
-    // Backwards-compatible names used by older autonomous source files.
-    @Deprecated public static final String SMALL_SHOOTER = SHOOTER_1;
-    @Deprecated public static final String LARGE_SHOOTER = SHOOTER_2;
-    @Deprecated public static final DcMotorSimple.Direction SMALL_SHOOTER_DIRECTION = SHOOTER_1_DIRECTION;
-    @Deprecated public static final DcMotorSimple.Direction LARGE_SHOOTER_DIRECTION = SHOOTER_2_DIRECTION;
-    @Deprecated public static final double SMALL_SHOOTER_RPM = SHOOTER_1_RPM;
-    @Deprecated public static final double LARGE_SHOOTER_RPM = SHOOTER_2_RPM;
+        @Sorter(sort = 1) public static double HOOD = 0.40;
+        @Sorter(sort = 2) public static double GATE_OPEN = 1.0;
+        @Sorter(sort = 3) public static double GATE_CLOSED = 0.5;
+        @Sorter(sort = 4) public static double FLOWER_LEFT_UP = 0.75;
+        @Sorter(sort = 5) public static double FLOWER_RIGHT_UP = 0.34;
+        @Sorter(sort = 6) public static double FLOWER_LEFT_DOWN = 0.0;
+        @Sorter(sort = 7) public static double FLOWER_RIGHT_DOWN = 0.76;
 
-    // Retained only for older time-based autonomous helper code.
-    @Deprecated public static final double SALS_X_CONSTANT = 6.7;
-    @Deprecated public static final double SALS_Y_CONSTANT = 6.7;
-    @Deprecated public static final double SALS_TURNING_CONSTANT = 6.7;
+        public static final double HOOD_MIN = 0.10;
+        public static final double HOOD_MAX = 0.90;
+        public static final double SORTER_PARKED = 0.675;
+    }
+
+    @Configurable
+    public static final class Feed {
+        private Feed() { }
+
+        @Sorter(sort = 1) public static double INTAKE_POWER = 0.9;
+        @Sorter(sort = 2) public static double OUTTAKE_POWER = 0.9;
+        /** Holding shoot feeds anyway after this long, even if the flywheels are not at speed. */
+        @Sorter(sort = 3) public static double MAX_SPINUP_WAIT_S = 2.0;
+        /** Time for the gate to swing open before pollen is fed. */
+        @Sorter(sort = 4) public static double GATE_OPEN_S = 0.2;
+        /** How long gamepad 2's Y feeds before closing the gate. */
+        @Sorter(sort = 5) public static double AUTO_SHOT_S = 1.0;
+    }
 }

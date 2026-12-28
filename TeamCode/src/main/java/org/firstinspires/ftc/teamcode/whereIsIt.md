@@ -1,61 +1,68 @@
-# "Where is it?" -- Find answer here :)
+# Where is it?
 
-## Auton
+## Robot settings
+Everything you normally change is in [config/Config.java](config/Config.java): hardware names, motor
+directions, speeds, flywheel RPM and PIDF, turret PID, and the hood, gate and flower bar positions.
+All the robot code reads it.
 
-### Pedro Pathing
-- Use visualizer: https://visualizer.pedropathing.com/
-- \+ Ivy and Export it
-- TeamCode/src/main/java/org/firstinspires/ftc/teamcode/auton/pedro
+Pedro and Pinpoint tuning results go in [pedro/Constants.java](pedro/Constants.java).
 
-*NEW: Create Bezier Curve with "Control Point" button in Pedro Visualizer!!!!!!
+Driver Station hardware names: [config/driver_hub_config.md](config/driver_hub_config.md).
 
-### Tuning for PedroPathing
+## Panels (change values while the robot is on)
+Join the robot's WiFi and open http://192.168.43.1:8001
 
-TeamCode/src/main/java/org/firstinspires/ftc/teamcode/pedro/Tuning.java
+Panels changes are lost when the robot restarts. Copy the good numbers into Config.java.
 
-- https://pedropathing.com/docs/pathing/tuning/localization/two-wheel
-- **Auto Tune:** http://192.168.43.1:10158/
-- **Good Video:** https://youtu.be/YSukggRAsm4
+## Tuning
+All the old tuning numbers were erased, so do every step. Join the robot's WiFi and open the
+auto-tune page: http://192.168.43.1:10158/
 
-### Time Based _For first comp_
-TeamCode/src/main/java/org/firstinspires/ftc/teamcode/auton/timebased
+1. **Mecanum Tuner.** Put the robot on blocks. Type the motor names `fl`, `fr`, `bl`, `br`. If a direction
+   it prints is different from `Config.Names`, change it in `Config.Names`. Don't paste this one.
+2. **Pinpoint Tuner.** Name `pinpoint`, pod type 4-bar. Push the robot forward, push it left, then
+   spin it 180 degrees counter-clockwise, as the page asks. Paste the printed code over `localizerConfig` in
+   Constants.java, set `PINPOINT_TUNED = true`, and rebuild.
+3. **Tests > Localization Test.** Drive around, spin, and come back to the start. X, Y and heading should come
+   back close to 0. If they don't, repeat step 2.
+4. **Flywheel Auto Tune** (Driver Station, TeleOp list). Robot on blocks, no pollen, charged battery.
+   Press Play; B stops it. Copy the lines it shows into `Config.Flywheel`. Then tune the turret PID in Panels.
+5. **Foresight Tuner.** Only needed for autonomous. The robot drives itself, so clear at least 6 feet
+   in every direction and keep a hand on Stop. Paste the printed code over the `foresightConfig` line in
+   Constants.java and rebuild.
+6. **Tests > Hold, Line, Curve.** These need step 5. Before that they stop with "Foresight is not tuned".
 
-### Time Based _For simple actions_
-**- KEY DIRECTORY:** TeamCode/src/main/java/org/firstinspires/ftc/teamcode/auton/timebased
-- [Move](./auton/timebased/move.java)
+Redo step 2 if a pod moves. Redo step 5 if the robot's weight changes a lot.
 
+## Starting a match
+1. Put the robot in your alliance's **right** corner: back and right side against the walls, facing the field.
+2. The first time after turning the robot on, point the turret straight ahead before INIT. The screen
+   shows its angle: straight is 0, and turning it left by hand makes the number go up.
+3. During INIT press D-pad left for RED or right for BLUE.
+4. Press Play. The turret turns left to the goal by itself. Hold X in the same corner to reset later.
 
-### Key Methods
-TeamCode/src/main/java/org/firstinspires/ftc/teamcode/auton/AutonMethods.kt
+**If the Pinpoint is lost mid-match,** the hub's IMU takes over by itself: the turret keeps pointing the same
+way on the field while the robot turns, but it can't tell when the robot drives somewhere else. To aim again,
+turn the whole robot to face the hive and hold X. To go back to the Pinpoint, hold X for 2 seconds in the corner.
+Set how the hub is mounted in `Config.Names` (`HUB_LOGO`, `HUB_USB`): on the INIT screen, turning the robot
+left must raise the Backup IMU heading.
 
-- [Auton Methods](./auton/AutonMethods.kt)
+The full button list is at the top of `teleop/Teleop.java`.
 
-## Changing robot settings - Config.java
-[Config.java](config/Config.java) holds the motor/servo names, positions, speeds, PID values and
-autonomous waits. TeleOp and autonomous both read it, so change a value there and rebuild.
+## Aiming
+- [aim/](aim): the aiming maths, target positions and the reset corner.
+- `subsystems/Turret.java`: turns the turret motor to the angle the maths asks for.
+- Turret PID, travel limits and aim offset: `Config.Turret`.
+- Robot size used by the reset corner: `Config.Field`. Measure your robot.
 
-## Controlling the bot
+## Autonomous
+There is none right now. The old code is in git history, before this rebuild. New paths need all the
+tuning above, then `Constants.createFollower(hardwareMap)`.
 
-### Controling bot: teleop.java
+Path visualizer: https://visualizer.pedropathing.com/
 
-- Type `gamepad1.` >> **controls will popup**
-
-### Connecting to Robot
-
-1. Gradle Sync
-2. Gradle Build
----
-3. Connect to WIFI
-- 15887-RC
-- FTCTitaniumA15887!
-
-4. Connect to host IP
-- `adb connect 192.168.43.1`
-- Should appear in devices list in Android Studio
-
-### Disconnecting from Robot
-
-`adb disconnect`
-
-**_OTHER_**
-- Dot method
+## Connecting to the robot
+1. Gradle sync and build.
+2. Join the robot's WiFi. Ask a team member for the password; don't write it in this repo.
+3. Run `adb connect 192.168.43.1`. The robot appears in Android Studio's device list.
+4. When finished, run `adb disconnect`.

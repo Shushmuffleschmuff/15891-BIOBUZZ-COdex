@@ -3,7 +3,9 @@ package org.firstinspires.ftc.teamcode.pedro;
 import com.pedropathing.algorithm.Foresight;
 import com.pedropathing.algorithm.ForesightConfig;
 import com.pedropathing.controllers.Controller;
+import com.pedropathing.drivetrain.Drivetrain;
 import com.pedropathing.follower.Follower;
+import com.pedropathing.localization.Localizer;
 import com.pedropathing.math.Matrix;
 import com.pedropathing.math.Vector2D;
 import com.pedropathing.revhub.drivetrains.Mecanum;
@@ -16,75 +18,83 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.config.Config;
 
+/**
+ * PedroPathing v3 setup. NOTHING HERE IS TUNED YET: the old numbers were erased on purpose.
+ * The tuning steps are in whereIsIt.md.
+ *
+ * Keep the imports that look unused (Controller, Matrix, Vector2D). The code the Foresight Tuner
+ * prints needs them.
+ */
 public class Constants {
-//    public static Follower create(HardwareMap h) {
-//        // return new Follower(Drivetrain, Localizer, Foresight);
-//        return null;
-//    }
 
+    /** Set to true after pasting the Pinpoint Tuner's result into localizerConfig below. */
+    public static boolean PINPOINT_TUNED = false;
+
+    /** Motor names and directions come from Config.Names. Change them there, not here. */
     public static MecanumConfig drivetrainConfig = new MecanumConfig(c -> {
-        c.frontLeftName.set(Config.FRONT_LEFT);
-        c.frontRightName.set(Config.FRONT_RIGHT);
-        c.backLeftName.set(Config.BACK_LEFT);
-        c.backRightName.set(Config.BACK_RIGHT);
-        c.frontLeftDirection.set(Config.FL_DIRECTION);
-        c.frontRightDirection.set(Config.FR_DIRECTION);
-        c.backLeftDirection.set(Config.BL_DIRECTION);
-        c.backRightDirection.set(Config.BR_DIRECTION);
+        c.frontLeftName.set(Config.Names.FRONT_LEFT);
+        c.frontRightName.set(Config.Names.FRONT_RIGHT);
+        c.backLeftName.set(Config.Names.BACK_LEFT);
+        c.backRightName.set(Config.Names.BACK_RIGHT);
+        c.frontLeftDirection.set(Config.Names.FRONT_LEFT_DIRECTION);
+        c.frontRightDirection.set(Config.Names.FRONT_RIGHT_DIRECTION);
+        c.backLeftDirection.set(Config.Names.BACK_LEFT_DIRECTION);
+        c.backRightDirection.set(Config.Names.BACK_RIGHT_DIRECTION);
     });
 
+    // ===== UNTUNED: replace this whole block with the code the Pinpoint Tuner prints =====
     public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
-        c.name.set(Config.PINPOINT);
+        c.name.set(Config.Names.PINPOINT);
         c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-
-//        c.xPodOffset.set(-4.385842150590551);
-//        c.yPodOffset.set(-0.005048270535281324);
-
-//        hand-calc-ed measurements
-//        c.xPodOffset.set(-5.0);
-//        c.yPodOffset.set(-5.25);
-
-//        re-autotuned
-        c.xPodOffset.set(-3.2815804068497787);
-        c.yPodOffset.set(-5.663771141232469);
-
-        c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
-        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
+        c.xPodOffset.set(0.0); // UNTUNED
+        c.yPodOffset.set(0.0); // UNTUNED
+        c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD); // UNTUNED
+        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD); // UNTUNED
         c.globalDistanceUnit.set(DistanceUnit.INCH);
         c.offsetUnits.set(DistanceUnit.INCH);
     });
+    // ===== end of Pinpoint block =====
 
-    public static ForesightConfig foresightConfig = new ForesightConfig(
-            c -> {
-                Controller primaryTranslationalForward = Controller.proportional(0.28278696215767823);
-                Controller secondaryTranslationalForward = Controller.proportional(0.10448222631046859);
-                Controller primaryTranslationalLateral = Controller.proportional(0.5823477494727989);
-                Controller secondaryTranslationalLateral = Controller.proportional(0.21516193281174928);
+    // ===== UNTUNED: replace this line with the code the Foresight Tuner prints =====
+    public static ForesightConfig foresightConfig = null;
+    // ===== end of Foresight block =====
 
-                c.forwardTranslational.set(Controller.piecewise(secondaryTranslationalForward).put(2.5, primaryTranslationalForward));
-                c.strafeTranslational.set(Controller.piecewise(secondaryTranslationalLateral).put(2.5, primaryTranslationalLateral));
+    /** Where the robot is. Works before tuning, but the position drifts when the robot turns. */
+    public static Localizer createLocalizer(HardwareMap hardwareMap) {
+        return new PinpointLocalizer(hardwareMap, localizerConfig);
+    }
 
-                c.coast.set(Controller.proportionalFeedforward(0.01836131554949144));
-                c.brake.set(Controller.proportionalFeedforward(0.015607118217067725));
+    /**
+     * Sends the Pinpoint its settings again. It forgets them when it loses power, and Pedro only
+     * sends them when the localizer is created. Keeps the position and does not wait.
+     */
+    public static void sendPinpointSettings(GoBildaPinpointDriver pinpoint) {
+        PinpointConfig c = localizerConfig;
+        pinpoint.setOffsets(c.xPodOffset.get(), c.yPodOffset.get(), c.offsetUnits.get());
+        if (c.ticksPerUnit.get().isPresent()) {
+            pinpoint.setEncoderResolution(c.ticksPerUnit.get().getAsDouble(), c.encoderResolutionUnit.get());
+        } else {
+            pinpoint.setEncoderResolution(c.podType.get());
+        }
+        pinpoint.setEncoderDirections(c.xPodDirection.get(), c.yPodDirection.get());
+    }
 
-                c.headingFeedback.set(Controller.proportional(4.131904844406922));
-                c.headingBrakeCoefficients.set(Vector2D.cartesian(0.045267692059373824, 0.008353866903382173));
+    public static Drivetrain createDrivetrain(HardwareMap hardwareMap) {
+        return new Mecanum(hardwareMap, drivetrainConfig);
+    }
 
-                c.linearBrakeCoefficients.set(Matrix.diag(0.05709151812855553, 0.06491945103418657));
-                c.quadraticBrakeCoefficients.set(Matrix.diag(0.0026646855450763577, 0.0018476377096659988));
+    /** The path-following maths. Stops with a clear message until the Foresight Tuner has been run. */
+    public static Foresight createForesight() {
+        if (foresightConfig == null) {
+            throw new IllegalStateException("Foresight is not tuned. Run the Foresight Tuner and paste "
+                    + "its code over foresightConfig in pedro/Constants.java.");
+        }
+        return new Foresight(foresightConfig);
+    }
 
-                c.maxAchievableForwardVelocity.set(56.05418229658384);
-                c.maxAchievableStrafeVelocity.set(45.21566967232705);
-                c.naturalForwardDeceleration.set(31.13724671053467);
-                c.naturalStrafeDeceleration.set(63.57268526497098);
-            }
-    );
-
-    public static Follower create(HardwareMap h) {
-        return new Follower(
-                new PinpointLocalizer(h, localizerConfig),
-                new Mecanum(h, drivetrainConfig),
-                new Foresight(foresightConfig)
-        );
+    /** Follows paths, for autonomous. Needs all the tuning done first. */
+    public static Follower createFollower(HardwareMap hardwareMap) {
+        Foresight foresight = createForesight(); // first, so an untuned robot stops before using hardware
+        return new Follower(createLocalizer(hardwareMap), createDrivetrain(hardwareMap), foresight);
     }
 }
