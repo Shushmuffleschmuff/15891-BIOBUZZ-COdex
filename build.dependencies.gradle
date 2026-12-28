@@ -20,5 +20,9 @@ dependencies {
     implementation 'com.pedropathing:revhub:3.0.2'      // pedro
     implementation 'com.pedropathing:tuning:1.0.3'      // pedro
     implementation 'com.pedropathing.ivy:pedro:1.1.1'   // pedro
+
+    // Pedro's tuning library brings in Sloth. Sloth 0.3.2 stops the robot with "Fatal class locating
+    // error" if the hub has any old OnBotJava code on it. 0.3.0 logs it and carries on, so stay on that.
+    implementation('dev.frozenmilk.sinister:Sloth') { version { strictly '0.3.0' } }
 }
 
