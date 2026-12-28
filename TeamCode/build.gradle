@@ -19,6 +19,7 @@ apply plugin: 'kotlin-android'
 
 android {
     namespace = 'org.firstinspires.ftc.teamcode'
+    compileSdk 34   // Panels needs 34. The app still targets the same Android version.
 
     packagingOptions {
         jniLibs.useLegacyPackaging true
@@ -27,8 +28,22 @@ android {
     kotlinOptions {
         jvmTarget = '1.8'
     }
+
+    // Lets unit tests run on a laptop: Android calls return 0 or null instead of throwing.
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
 }
 
 dependencies {
     implementation project(':FtcRobotController')
+
+    // Panels, only the parts we use (http://192.168.43.1:8001). 'fullpanels' adds camera, field,
+    // gamepad and more. These four versions belong together: they are the ones in fullpanels 1.0.15.
+    implementation 'com.bylazar:panels:1.0.6'
+    implementation 'com.bylazar:configurables:1.0.6'  // live Config values
+    implementation 'com.bylazar:telemetry:1.0.6'      // carries the graph numbers
+    implementation 'com.bylazar:graph:1.0.5'          // draws them
+
+    testImplementation 'junit:junit:4.13.2'
 }
