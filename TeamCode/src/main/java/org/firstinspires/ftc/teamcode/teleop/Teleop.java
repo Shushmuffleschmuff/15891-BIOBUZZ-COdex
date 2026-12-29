@@ -824,6 +824,14 @@ public class Teleop extends OpMode {
                         : "BACKUP: face the hive, hold X. (2 s in corner = Pinpoint)"
         );
 
+        // Which goal of our own hive. It switches when the robot crosses the middle (Y = 0).
+        telemetry.addData(
+                "Goal",
+                aimSource.state() == AimSource.State.PINPOINT
+                        ? cell + " (switches when Pose Y crosses 0)"
+                        : "CANNOT SWITCH: no Pinpoint position"
+        );
+
         telemetry.addData(
                 "Turret nudge",
                 "%.0f deg",
