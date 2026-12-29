@@ -46,18 +46,41 @@ public class Constants {
     public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
         c.name.set(Config.Names.PINPOINT);
         c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-        c.xPodOffset.set(0.0); // UNTUNED
-        c.yPodOffset.set(0.0); // UNTUNED
-        c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD); // UNTUNED
-        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD); // UNTUNED
+        c.xPodOffset.set(2.454);
+        c.yPodOffset.set(-7.295);
+        c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
+        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);
         c.globalDistanceUnit.set(DistanceUnit.INCH);
         c.offsetUnits.set(DistanceUnit.INCH);
     });
     // ===== end of Pinpoint block =====
 
     // ===== UNTUNED: replace this line with the code the Foresight Tuner prints =====
-    public static ForesightConfig foresightConfig = null;
-    // ===== end of Foresight block =====
+    public static ForesightConfig foresightConfig = new ForesightConfig(
+            c -> {
+                Controller primaryTranslationalForward = Controller.proportional(0.3857362134088985);
+                Controller secondaryTranslationalForward = Controller.proportional(0.1425192237931379);
+                Controller primaryTranslationalLateral = Controller.proportional(0.6424550051839006);
+                Controller secondaryTranslationalLateral = Controller.proportional(0.23736995770154887);
+
+                c.forwardTranslational.set(Controller.piecewise(secondaryTranslationalForward).put(2.5, primaryTranslationalForward));
+                c.strafeTranslational.set(Controller.piecewise(secondaryTranslationalLateral).put(2.5, primaryTranslationalLateral));
+
+                c.coast.set(Controller.proportionalFeedforward(0.013878720915346289));
+                c.brake.set(Controller.proportionalFeedforward(0.011796912778044346));
+
+                c.headingFeedback.set(Controller.proportional(2.408079185452663));
+                c.headingBrakeCoefficients.set(Vector2D.cartesian(0.06463856997667367, 0.0035915099686676948));
+
+                c.linearBrakeCoefficients.set(Matrix.diag(0.1276002696364537, 0.05174182426172553));
+                c.quadraticBrakeCoefficients.set(Matrix.diag(0.0010730429496865438, 0.002020457084060187));
+
+                c.maxAchievableForwardVelocity.set(80.16983577841913);
+                c.maxAchievableStrafeVelocity.set(61.158847676691984);
+                c.naturalForwardDeceleration.set(48.55739703339363);
+                c.naturalStrafeDeceleration.set(76.11642948068557);
+            }
+    );
 
     /** Where the robot is. Works before tuning, but the position drifts when the robot turns. */
     public static Localizer createLocalizer(HardwareMap hardwareMap) {
