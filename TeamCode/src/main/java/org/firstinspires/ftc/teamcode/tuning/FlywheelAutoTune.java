@@ -19,7 +19,7 @@ import org.firstinspires.ftc.teamcode.utilities.PanelsGraphs;
 import java.util.List;
 
 /**
- * Finds the flywheel PIDF and bang-bang settings by itself. Robot on blocks, NO POLLEN, charged battery.
+ * Finds the flywheel PIDF and bang-bang settings by itself, with the lower motor only. Robot on blocks, NO POLLEN, charged battery.
  * PLAY starts it, B aborts, STOP always cuts the power. It takes 1 to 5 minutes.
  * When it passes, TeleOp uses the new values until the robot restarts. To keep them, copy the lines
  * on the Driver Station into Config.Flywheel. FlywheelTuner decides what to do; this class only
@@ -53,7 +53,7 @@ public class FlywheelAutoTune extends LinearOpMode {
 
         tuner = new FlywheelTuner(
                 lower == null ? Double.NaN : Config.Flywheel.LOWER_RPM,
-                upper == null ? Double.NaN : Config.Flywheel.UPPER_RPM,
+                Double.NaN, // the upper motor has no encoder, so it cannot be tuned
                 Config.Flywheel.TICKS_PER_REV, Config.Flywheel.READY_WITHIN_RPM,
                 Config.Flywheel.FULL_POWER_BELOW_RPM, Config.Flywheel.FULL_POWER_ENDS_RPM);
         double nextScreenS = 0;
@@ -173,8 +173,8 @@ public class FlywheelAutoTune extends LinearOpMode {
         telemetry.addLine("FLYWHEEL AUTO TUNE");
         telemetry.addLine("Robot on blocks. NO POLLEN. Hands clear. Charged battery.");
         telemetry.addLine("PLAY starts it by itself (1 to 5 minutes). B aborts.");
-        telemetry.addData("Lower motor", lower == null ? "NOT FOUND, will be skipped" : "found");
-        telemetry.addData("Upper motor", upper == null ? "NOT FOUND, will be skipped" : "found");
+        telemetry.addData("Lower motor", lower == null ? "NOT FOUND" : "found");
+        telemetry.addLine("Upper motor: not tuned, it has no encoder. It uses the lower motor's numbers.");
         telemetry.update();
     }
 

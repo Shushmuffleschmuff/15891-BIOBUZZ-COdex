@@ -35,18 +35,16 @@ public class HubReconnectTest {
         assertEquals(0, servo.count("setPosition"));
     }
 
-    @Test public void flywheelsSendTheirPidfAndStateAgain() {
+    @Test public void flywheelsSendTheirPowerAgain() {
         FakeDevice motor = new FakeDevice();
-        Flywheels wheels = new Flywheels(motor.as(DcMotorEx.class), null);
-        wheels.start(0.0);
+        Flywheels wheels = new Flywheels(motor.as(DcMotorEx.class), new FakeDevice().as(DcMotorEx.class));
+        wheels.start();
         wheels.update(0.01);
-        int pidf = motor.count("setPIDFCoefficients");
         int power = motor.count("setPower");
         wheels.update(0.02);
         assertEquals("nothing is sent twice", power, motor.count("setPower"));
         HubReconnect.sendEverythingAgain();
         wheels.update(0.03);
-        assertEquals(pidf + 1, motor.count("setPIDFCoefficients"));
         assertEquals(power + 1, motor.count("setPower"));
         assertEquals("setPower 1.0", motor.last("setPower"));
         wheels.update(0.04);
@@ -67,11 +65,12 @@ public class HubReconnectTest {
 
     @Test public void aFlywheelStopIsSentExactlyOnceMore() {
         FakeDevice motor = new FakeDevice();
-        Flywheels wheels = new Flywheels(motor.as(DcMotorEx.class), null);
-        wheels.start(0.0);
+        Flywheels wheels = new Flywheels(motor.as(DcMotorEx.class), new FakeDevice().as(DcMotorEx.class));
+        wheels.start();
         wheels.stop();
         int power = motor.count("setPower");
-        for (double t = 0.1; t < 3.0; t += 0.1) wheels.update(t);
+        double now = System.nanoTime() / 1e9;
+        for (double t = 0.1; t < 3.0; t += 0.1) wheels.update(now + t);
         assertEquals(power + 1, motor.count("setPower"));
         assertEquals("setPower 0.0", motor.last("setPower"));
     }
