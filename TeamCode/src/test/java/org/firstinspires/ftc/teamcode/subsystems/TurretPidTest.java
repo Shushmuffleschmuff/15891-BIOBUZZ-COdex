@@ -22,6 +22,8 @@ public class TurretPidTest {
     private double lag = 0.08;
     private double wiring = 1; // -1 = motor plugged in backwards
     private double maxPowerSeen = 0;
+    private double friction = 0; // power needed to get it moving
+    private double pull = 0;     // a wire pulling on it, as motor power
 
     private double[] saved;
 
@@ -52,7 +54,13 @@ public class TurretPidTest {
         now += DT;
         double ticks = Math.rint(angle * Config.Turret.TICKS_PER_DEGREE);
         double power = pid.update(ticks / Config.Turret.TICKS_PER_DEGREE, now);
-        speed += (wiring * power * FREE_SPEED - speed) * DT / lag;
+        double push = wiring * power + pull;
+        if (friction > 0 && Math.abs(speed) < 2 && Math.abs(push) < friction) {
+            speed = 0;
+        } else {
+            double way = Math.signum(Math.abs(speed) >= 2 ? speed : push);
+            speed += ((push - 0.7 * friction * way) * FREE_SPEED - speed) * DT / lag;
+        }
         angle += speed * DT;
         maxPowerSeen = Math.max(maxPowerSeen, Math.abs(power));
         return power;
@@ -121,10 +129,37 @@ public class TurretPidTest {
         Config.Turret.P = 0;
         Config.Turret.D = 0;
         Config.Turret.I = 1;
-        pid.aimAt(50, 0, now);
+        pid.aimAt(8, 0, now);
         double power = 0;
         for (int i = 0; i < 50; i++) power = pid.update(0, now += DT);
         assertEquals(TurretPid.MAX_I_POWER, power, 1e-9);
+    }
+
+    @Test public void settlesCloseAndStaysThereWithFrictionAndAPullingWire() {
+        Config.Turret.I = saved[1]; // the real setting
+        friction = 0.06;
+        for (double wire : new double[] {-0.08, 0, 0.08}) {
+            pull = wire;
+            for (double wanted : new double[] {90, 86, 0}) {
+                run(1.5, wanted, 0);
+                for (int i = 0; i < 300; i++) {
+                    run(DT, wanted, 0);
+                    assertEquals("wire " + wire, wanted, angle, 0.7);
+                }
+            }
+        }
+        assertEquals("", pid.fault());
+    }
+
+    @Test public void iKeepsItsPowerOnTarget() {
+        Config.Turret.D = 0;
+        Config.Turret.I = 1;
+        pid.aimAt(2, 0, now);
+        for (int i = 0; i < 4; i++) pid.update(0, now += DT);
+        assertEquals(0.06, pid.update(1.9, now += DT), 0.02); // built up, and still there
+        assertEquals(0.03, pid.update(2.1, now += DT), 0.01); // past the target: half
+        pid.aimAt(50, 0, now);
+        assertEquals(0.035 * 47.9 > 0.8 ? 0.8 : 0, pid.update(2.1, now += DT), 1e-9);
     }
 
     @Test public void neverPushesPastALimit() {

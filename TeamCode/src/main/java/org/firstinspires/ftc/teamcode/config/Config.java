@@ -138,7 +138,7 @@ public final class Config {
 
         /** Power per degree, per degree-second, per degree/second. */
         @Sorter(sort = 1) public static double P = 0.035;
-        @Sorter(sort = 2) public static double I = 0.03;
+        @Sorter(sort = 2) public static double I = 0.35;
         @Sorter(sort = 3) public static double D = 0.003;
         /** Power per degree/second the target angle is moving, so the turret keeps up while the robot
          *  turns. Starts at 1 / (312 RPM / 4 * 6), the turret's free speed at full power. */
@@ -154,7 +154,7 @@ public final class Config {
         /** Gamepad 2's bumpers move the aim this much per press. */
         @Sorter(sort = 9) public static double NUDGE_DEG = 2.0;
 
-        public static final double TOLERANCE_DEG = 0.5;
+        public static final double TOLERANCE_DEG = 0.25;
         public static final double ON_TARGET_DEG = 2.0;
         /** 537.7 ticks per motor output turn, geared 4:1 to the turret. */
         public static final double TICKS_PER_DEGREE = 537.7 * 4.0 / 360.0;
