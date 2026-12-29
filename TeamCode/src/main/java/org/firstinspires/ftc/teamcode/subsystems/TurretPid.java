@@ -12,7 +12,9 @@ import org.firstinspires.ftc.teamcode.config.Config;
  */
 public final class TurretPid {
     /** Most power the I term may add. */
-    static final double MAX_I_POWER = 0.10;
+    static final double MAX_I_POWER = 0.15;
+    /** I only works this close to the target. Further away it would build up and overshoot. */
+    static final double I_ZONE_DEG = 10.0;
     /** A target just past a limit: stay at the limit until it is this far past... */
     static final double SWING_MARGIN_DEG = 10.0;
     /** ...or has been off target this long, then swing round the other way. */
@@ -44,6 +46,7 @@ public final class TurretPid {
     private double lastTimeS;
     private double lastPower;
     private double iPower;
+    private double lastError;
     private String fault = "";
 
     private double guardSign;
@@ -122,16 +125,10 @@ public final class TurretPid {
         double error = targetDeg - angleDeg;
         double power = Config.Turret.TURN_FEEDFORWARD * targetRate;
         if (dt > 0.0) power += Config.Turret.D * (targetRate - speed);
-        if (Math.abs(error) > Config.Turret.TOLERANCE_DEG) {
-            power += Config.Turret.P * error;
-            // Do not build up I while already at full power.
-            if (Math.abs(power + iPower) < maxPower) iPower += Config.Turret.I * error * dt;
-            boolean useI = Config.Turret.I != 0.0 && Double.isFinite(iPower);
-            iPower = useI ? clamp(iPower, -MAX_I_POWER, MAX_I_POWER) : 0.0;
-            power += iPower;
-        } else {
-            iPower = 0.0;
-        }
+        boolean offTarget = Math.abs(error) > Config.Turret.TOLERANCE_DEG;
+        if (offTarget) power += Config.Turret.P * error;
+        updateI(error, dt, offTarget && Math.abs(power + iPower) < maxPower);
+        power += iPower;
         power = clamp(power, -maxPower, maxPower);
 
         // Never push further past a limit.
@@ -139,6 +136,20 @@ public final class TurretPid {
         double max = Math.max(Config.Turret.MIN_DEG, Config.Turret.MAX_DEG);
         if ((angleDeg >= max && power > 0.0) || (angleDeg <= min && power < 0.0)) return 0.0;
         return Double.isFinite(power) ? power : 0.0; // a bad number typed into Panels
+    }
+
+    /**
+     * I slowly adds power until friction or a pulling wire is beaten. On target it keeps that power,
+     * so the turret does not drift off again.
+     */
+    private void updateI(double error, double dt, boolean grow) {
+        // It went past the target, so there was too much.
+        if (error * lastError < 0.0) iPower /= 2.0;
+        if (error != 0.0) lastError = error;
+
+        if (grow) iPower += Config.Turret.I * error * dt;
+        boolean useI = Config.Turret.I != 0.0 && Math.abs(error) <= I_ZONE_DEG && Double.isFinite(iPower);
+        iPower = useI ? clamp(iPower, -MAX_I_POWER, MAX_I_POWER) : 0.0;
     }
 
     /** Looks at what the last power actually did. */
@@ -177,6 +188,7 @@ public final class TurretPid {
         lastTimeS = Double.NaN;
         lastPower = 0.0;
         iPower = 0.0;
+        lastError = 0.0;
         guardSign = 0.0;
         stuckAngle = Double.NaN;
     }
