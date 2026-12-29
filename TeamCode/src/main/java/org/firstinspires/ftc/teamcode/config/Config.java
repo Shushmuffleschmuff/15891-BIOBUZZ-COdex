@@ -6,7 +6,6 @@ import com.qualcomm.hardware.rev.RevHubOrientationOnRobot.LogoFacingDirection;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot.UsbFacingDirection;
 import com.qualcomm.robotcore.hardware.DcMotorSimple.Direction;
 
-import dev.frozenmilk.sinister.loading.Pinned;
 
 /**
  * The one place to change robot settings. Every OpMode reads these values.
@@ -43,10 +42,10 @@ public final class Config {
 
         public static final String LOWER_SHOOTER = "lower_shooter_motor";
         public static final String OLD_LOWER_SHOOTER = "pol_shooter";
-        public static final Direction LOWER_SHOOTER_DIRECTION = Direction.REVERSE;
+        public static final Direction LOWER_SHOOTER_DIRECTION = Direction.FORWARD;
         public static final String UPPER_SHOOTER = "upper_shooter_motor";
         public static final String OLD_UPPER_SHOOTER = "nec_shooter";
-        public static final Direction UPPER_SHOOTER_DIRECTION = Direction.FORWARD;
+        public static final Direction UPPER_SHOOTER_DIRECTION = Direction.REVERSE;
 
         public static final String INTAKE = "intake";
         public static final String OLD_INTAKE = "in";
@@ -105,7 +104,7 @@ public final class Config {
     }
 
     // @Pinned: without it Sloth gives the robot code its own copy, and Panels changes do nothing.
-    @Configurable @Pinned
+
     public static final class Flywheel {
         private Flywheel() { }
 
@@ -134,7 +133,6 @@ public final class Config {
         public static final double TICKS_PER_REV = 28.0;
     }
 
-    @Configurable @Pinned
     public static final class Turret {
         private Turret() { }
 
@@ -163,22 +161,20 @@ public final class Config {
     }
 
     /** All positions 0.0 to 1.0. */
-    @Configurable @Pinned
     public static final class Servos {
         private Servos() { }
 
         @Sorter(sort = 1) public static double HOOD = 0.40;
-        @Sorter(sort = 2) public static double GATE_OPEN = 1.0;
-        @Sorter(sort = 3) public static double GATE_CLOSED = 0.5;
-        @Sorter(sort = 4) public static double FLOWER_UP = 0.34;
-        @Sorter(sort = 5) public static double FLOWER_DOWN = 0.76;
+        @Sorter(sort = 2) public static double GATE_OPEN = 0.70;
+        @Sorter(sort = 3) public static double GATE_CLOSED = 0.25;
+        @Sorter(sort = 4) public static double FLOWER_UP = 0.0;
+        @Sorter(sort = 5) public static double FLOWER_DOWN = 0.65;
 
-        public static final double HOOD_MIN = 0.10;
-        public static final double HOOD_MAX = 0.90;
+        public static final double HOOD_MIN = 1.0;
+        public static final double HOOD_MAX = 1.0;
         public static final double SORTER_PARKED = 0.675;
     }
 
-    @Configurable @Pinned
     public static final class Feed {
         private Feed() { }
 
