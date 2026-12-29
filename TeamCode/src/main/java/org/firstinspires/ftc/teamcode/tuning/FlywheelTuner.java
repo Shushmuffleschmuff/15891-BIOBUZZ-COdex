@@ -151,7 +151,7 @@ public final class FlywheelTuner {
         now = nowS;
         if (Double.isNaN(startS)) {
             startS = nowS;
-            if (Double.isNaN(lowerTarget) && Double.isNaN(upperTarget)) return fail("No shooter motor found. Check the configuration names.");
+            if (Double.isNaN(lowerTarget) && Double.isNaN(upperTarget)) return fail("A shooter motor was not found. Both are needed. Check the configuration names.");
             startMotor();
         }
         ticks = positionTicks;

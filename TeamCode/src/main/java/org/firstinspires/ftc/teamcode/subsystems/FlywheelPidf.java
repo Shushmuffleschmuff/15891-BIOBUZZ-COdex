@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.config.Config;
  * The numbers use the REV hub's units, the same as Flywheel Auto Tune prints: 32767 is full power
  * and speeds are in encoder ticks per second.
  */
-final class FlywheelPidf {
+public final class FlywheelPidf {
     static final double FULL_POWER = 32767.0;
     /** Most power I may add or take away. */
     static final double MAX_I_POWER = 0.25;
@@ -25,30 +25,37 @@ final class FlywheelPidf {
     private double lastTimeS = Double.NaN;
 
     /** Forgets everything. Call when the flywheels are switched on or off. */
-    void reset() {
+    public void reset() {
         iPower = 0.0;
         lastTimeS = Double.NaN;
     }
 
     /** At full power there is nothing to work out. Keeps I, so it is right again after a shot. */
-    void pause() {
+    public void pause() {
         lastTimeS = Double.NaN;
     }
 
-    /** Call once per loop while holding. Returns the power, 0 to 1: it never brakes the wheels. */
+    /** TeleOp: uses the numbers in Config. */
     double update(double targetRpm, double rpm, double nowS) {
+        return update(targetRpm, rpm, nowS, Config.Flywheel.LOWER_P, Config.Flywheel.LOWER_I,
+                Config.Flywheel.LOWER_D, Config.Flywheel.LOWER_F);
+    }
+
+    /** Call once per loop while holding. Returns the power, 0 to 1: it never brakes the wheels. */
+    public double update(double targetRpm, double rpm, double nowS,
+                         double p, double i, double d, double f) {
         double target = FlywheelMath.rpmToTicksPerS(targetRpm);
         double speed = FlywheelMath.rpmToTicksPerS(rpm);
         double error = target - speed;
         double dt = nowS - lastTimeS;
         boolean haveLast = dt > 0.0 && dt <= MAX_GAP_S; // false on the first call too (dt is NaN)
 
-        double power = (Config.Flywheel.LOWER_F * target + Config.Flywheel.LOWER_P * error) / FULL_POWER;
+        double power = (f * target + p * error) / FULL_POWER;
         if (haveLast) {
-            power -= Config.Flywheel.LOWER_D * (speed - lastSpeed) / FULL_POWER;
+            power -= d * (speed - lastSpeed) / FULL_POWER;
             // Do not build up I while the motor is already at 0 or full power.
             boolean room = error > 0.0 ? power + iPower < 1.0 : power + iPower > 0.0;
-            if (room) iPower += Config.Flywheel.LOWER_I * error * (dt / I_STEP_S) / FULL_POWER;
+            if (room) iPower += i * error * (dt / I_STEP_S) / FULL_POWER;
         }
         iPower = Double.isFinite(iPower)
                 ? Math.max(-MAX_I_POWER, Math.min(MAX_I_POWER, iPower)) : 0.0;

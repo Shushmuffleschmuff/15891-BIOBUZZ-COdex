@@ -108,7 +108,7 @@ public final class Config {
     public static final class Flywheel {
         private Flywheel() { }
 
-        /** Both motors follow this speed: only the lower motor has an encoder. */
+        /** Both motors turn one flywheel. Its speed comes from the lower motor's encoder. */
         @Sorter(sort = 1) public static double LOWER_RPM = 3350.0;
         @Sorter(sort = 2) public static double LOWER_P = 45.0;
         @Sorter(sort = 3) public static double LOWER_I = 1.2;
@@ -116,7 +116,7 @@ public final class Config {
         /** Power that holds the speed. Flywheel Auto Tune measures it. Same units as the REV hub. */
         @Sorter(sort = 5) public static double LOWER_F = 13.0;
 
-        /** NOT USED while the upper motor has no encoder. The same goes for the four below. */
+        /** NOT USED: the upper motor turns the same flywheel. The same goes for the four below. */
         @Sorter(sort = 6) public static double UPPER_RPM = 3200.0;
         @Sorter(sort = 7) public static double UPPER_P = 15.8;
         @Sorter(sort = 8) public static double UPPER_I = 0.7;

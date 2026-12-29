@@ -8,8 +8,8 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.teamcode.config.Config;
 
 /**
- * Lower and upper flywheels. Only the lower motor has an encoder, so both motors always get the
- * same power. Full power gets the wheels close to LOWER_RPM, then FlywheelPidf holds them there.
+ * Two motors turning one flywheel. Only the lower motor has an encoder, and both always get the
+ * same power. Full power gets the flywheel close to LOWER_RPM, then FlywheelPidf holds it there.
  * FlywheelControl decides which of the two is in use. Call update() once per loop.
  */
 public class Flywheels {

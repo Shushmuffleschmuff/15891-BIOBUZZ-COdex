@@ -6,7 +6,6 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
-import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.RobotLog;
 
@@ -19,11 +18,13 @@ import org.firstinspires.ftc.teamcode.utilities.PanelsGraphs;
 import java.util.List;
 
 /**
- * Finds the flywheel PIDF and bang-bang settings by itself, with the lower motor only. Robot on blocks, NO POLLEN, charged battery.
+ * Finds the flywheel PIDF and bang-bang settings by itself. Both shooter motors turn the same
+ * flywheel, so both run at the same power, and the lower motor's encoder measures the speed.
+ * Robot on blocks, NO POLLEN, charged battery.
  * PLAY starts it, B aborts, STOP always cuts the power. It takes 1 to 5 minutes.
  * When it passes, TeleOp uses the new values until the robot restarts. To keep them, copy the lines
  * on the Driver Station into Config.Flywheel. FlywheelTuner decides what to do; this class only
- * reads the sensors, runs the motor and shows the screen.
+ * reads the sensors, runs the motors and shows the screen.
  */
 @TeleOp(name = "Flywheel Auto Tune", group = "Tuning")
 public class FlywheelAutoTune extends LinearOpMode {
@@ -35,8 +36,9 @@ public class FlywheelAutoTune extends LinearOpMode {
     private boolean saved = false;
     private double volts = Double.NaN;
 
-    // What the motor was last told, so nothing is sent twice.
-    private MotorCommand sent = MotorCommand.OFF;
+    private final SharedPower sharedPower = new SharedPower();
+    /** The last power sent to both motors, so nothing is sent twice. */
+    private double sent = Double.NaN;
 
     @Override
     public void runOpMode() {
@@ -52,8 +54,9 @@ public class FlywheelAutoTune extends LinearOpMode {
         waitForStart();
 
         tuner = new FlywheelTuner(
-                lower == null ? Double.NaN : Config.Flywheel.LOWER_RPM,
-                Double.NaN, // the upper motor has no encoder, so it cannot be tuned
+                // Both motors turn one flywheel, so one missing motor would give wrong numbers.
+                lower == null || upper == null ? Double.NaN : Config.Flywheel.LOWER_RPM,
+                Double.NaN, // no second flywheel to tune
                 Config.Flywheel.TICKS_PER_REV, Config.Flywheel.READY_WITHIN_RPM,
                 Config.Flywheel.FULL_POWER_BELOW_RPM, Config.Flywheel.FULL_POWER_ENDS_RPM);
         double nextScreenS = 0;
@@ -78,50 +81,27 @@ public class FlywheelAutoTune extends LinearOpMode {
         }
     }
 
-    /** One step: read the motor being tuned, ask the tuner, do what it says. */
+    /** One step: read the lower encoder, ask the tuner, and give both motors the same power. */
     private void tune(double now) {
-        DcMotorEx motor = tuner.motor() == Motor.LOWER ? lower : upper;
         double ticks = 0;
-        double hubRpm = 0;
-        if (motor != null && !tuner.state().isOver()) {
-            ticks = motor.getCurrentPosition();
-            hubRpm = motor.getVelocity() * 60.0 / Config.Flywheel.TICKS_PER_REV;
+        double rpm = 0;
+        if (lower != null && !tuner.state().isOver()) {
+            ticks = lower.getCurrentPosition();
+            rpm = lower.getVelocity() * 60.0 / Config.Flywheel.TICKS_PER_REV;
         }
-        MotorCommand command = tuner.update(now, ticks, hubRpm, volts);
-        if (motor != null) send(motor, command);
+        MotorCommand command = tuner.update(now, ticks, rpm, volts);
+        setBoth(sharedPower.powerFor(command, rpm, now));
         if (tuner.state() == FlywheelTuner.State.DONE && !saved) save();
     }
 
-    private void send(DcMotorEx motor, MotorCommand command) {
-        if (command == sent) return;
-        sent = command;
-        switch (command.kind) {
-            case POWER:
-                motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-                motor.setPower(command.power);
-                break;
-            case HOLD_SPEED:
-                holdSpeed(motor, command);
-                break;
-            default:
-                coast(motor);
-        }
+    private void setBoth(double power) {
+        if (power == sent || lower == null || upper == null) return;
+        sent = power;
+        lower.setPower(power);
+        upper.setPower(power);
     }
 
-    private void holdSpeed(DcMotorEx motor, MotorCommand command) {
-        Gains g = command.gains;
-        motor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,
-                new PIDFCoefficients(g.p, g.i, g.d, g.f));
-        double ticksPerS = command.rpm * Config.Flywheel.TICKS_PER_REV / 60.0;
-        // Changing mode re-sends the last power as a speed. If that were 0 the hub would brake the
-        // wheel for a moment, so set the matching power first.
-        double sdkMax = motor.getMotorType().getAchieveableMaxTicksPerSecond();
-        if (sdkMax > 0) motor.setPower(Math.min(1.0, ticksPerS / sdkMax));
-        motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        motor.setVelocity(ticksPerS);
-    }
-
-    /** Zero power in RUN_USING_ENCODER brakes, so leave that mode first. */
+    /** Zero power brakes in RUN_USING_ENCODER, so make sure the motor is not in that mode. */
     private static void coast(DcMotorEx motor) {
         if (motor == null) return;
         motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
@@ -174,7 +154,10 @@ public class FlywheelAutoTune extends LinearOpMode {
         telemetry.addLine("Robot on blocks. NO POLLEN. Hands clear. Charged battery.");
         telemetry.addLine("PLAY starts it by itself (1 to 5 minutes). B aborts.");
         telemetry.addData("Lower motor", lower == null ? "NOT FOUND" : "found");
-        telemetry.addLine("Upper motor: not tuned, it has no encoder. It uses the lower motor's numbers.");
+        telemetry.addData("Upper motor", upper == null ? "NOT FOUND" : "found");
+        telemetry.addLine(lower == null || upper == null
+                ? "BOTH motors are needed. Check the configuration names."
+                : "Both motors will run together. The lower encoder measures the speed.");
         telemetry.update();
     }
 
