@@ -116,7 +116,7 @@ public class Constants {
     }
 
     /** Follows paths, for autonomous. Needs all the tuning done first. */
-    public static Follower createFollower(HardwareMap hardwareMap) {
+    public static Follower create(HardwareMap hardwareMap) {
         Foresight foresight = createForesight(); // first, so an untuned robot stops before using hardware
         return new Follower(createLocalizer(hardwareMap), createDrivetrain(hardwareMap), foresight);
     }
