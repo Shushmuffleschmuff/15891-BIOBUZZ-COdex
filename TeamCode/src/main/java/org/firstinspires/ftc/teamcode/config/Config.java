@@ -108,16 +108,16 @@ public final class Config {
     public static final class Flywheel {
         private Flywheel() { }
 
-        @Sorter(sort = 1) public static double LOWER_RPM = 3500.0;
-        @Sorter(sort = 2) public static double LOWER_P = 56.8;
+        @Sorter(sort = 1) public static double LOWER_RPM = 3350.0;
+        @Sorter(sort = 2) public static double LOWER_P = 15.8;
         @Sorter(sort = 3) public static double LOWER_I = 0.7;
-        @Sorter(sort = 4) public static double LOWER_D = 10.0;
+        @Sorter(sort = 4) public static double LOWER_D = 2.0;
         @Sorter(sort = 5) public static double LOWER_F = 9.5;
 
-        @Sorter(sort = 6) public static double UPPER_RPM = 4150.0;
-        @Sorter(sort = 7) public static double UPPER_P = 56.8;
+        @Sorter(sort = 6) public static double UPPER_RPM = 3200.0;
+        @Sorter(sort = 7) public static double UPPER_P = 15.8;
         @Sorter(sort = 8) public static double UPPER_I = 0.7;
-        @Sorter(sort = 9) public static double UPPER_D = 10.0;
+        @Sorter(sort = 9) public static double UPPER_D = 2.0;
         @Sorter(sort = 10) public static double UPPER_F = 9.5;
 
         /** D-pad right / left changes both targets by this much. */
@@ -167,10 +167,10 @@ public final class Config {
         @Sorter(sort = 1) public static double HOOD = 0.40;
         @Sorter(sort = 2) public static double GATE_OPEN = 0.70;
         @Sorter(sort = 3) public static double GATE_CLOSED = 0.25;
-        @Sorter(sort = 4) public static double FLOWER_UP = 0.0;
-        @Sorter(sort = 5) public static double FLOWER_DOWN = 0.65;
+        @Sorter(sort = 4) public static double FLOWER_UP = 0.62;
+        @Sorter(sort = 5) public static double FLOWER_DOWN = 0.0;
 
-        public static final double HOOD_MIN = 1.0;
+        public static final double HOOD_MIN = 0.8;
         public static final double HOOD_MAX = 1.0;
         public static final double SORTER_PARKED = 0.675;
     }
