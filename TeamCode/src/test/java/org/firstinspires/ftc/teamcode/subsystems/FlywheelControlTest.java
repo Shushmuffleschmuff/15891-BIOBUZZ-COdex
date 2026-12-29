@@ -93,8 +93,8 @@ public class FlywheelControlTest {
     // ---- Simulated wheel ----
 
     /**
-     * A flywheel with inertia, a velocity reading 50 ms old, and the hub's PIDF in its own units
-     * (32767 = full power). A model for comparing controllers, not a measurement of our robot.
+     * A flywheel with inertia and a velocity reading 50 ms old, driven by the real FlywheelPidf.
+     * A model for comparing controllers, not a measurement of our robot.
      */
     private static final class SimWheel {
         static final double DT = 0.01;
@@ -107,8 +107,7 @@ public class FlywheelControlTest {
         double rpm;
         double peakRpm;
         double nowS;
-        double integral;
-        double lastError;
+        final FlywheelPidf pidf = new FlywheelPidf();
         int fullPowerStarts;
 
         SimWheel(double belowRpm) { this.belowRpm = belowRpm; }
@@ -121,25 +120,11 @@ public class FlywheelControlTest {
             State before = control.state();
             State state = control.update(true, target, seen, nowS, belowRpm, ENDS);
             if (state == State.FULL_POWER && before != state) fullPowerStarts++;
-            if (state == State.HOLDING && before != state) {
-                integral = 0;
-                lastError = FlywheelMath.rpmToTicksPerS(target - seen);
-            }
-            double power = state == State.FULL_POWER ? 1.0 : pidf(target, seen);
+            if (state == State.FULL_POWER) pidf.pause();
+            double power = state == State.FULL_POWER ? 1.0 : pidf.update(target, seen, nowS);
             rpm += (power * FREE_RPM - rpm) / TIME_CONSTANT_S * DT;
             peakRpm = Math.max(peakRpm, rpm);
             nowS += DT;
-        }
-
-        private double pidf(double target, double seen) {
-            double error = FlywheelMath.rpmToTicksPerS(target - seen);
-            double raw = Config.Flywheel.LOWER_P * error
-                    + Config.Flywheel.LOWER_I * integral
-                    + Config.Flywheel.LOWER_D * (error - lastError)
-                    + Config.Flywheel.LOWER_F * FlywheelMath.rpmToTicksPerS(target);
-            lastError = error;
-            if (Math.abs(raw) < 32767) integral += error;
-            return Math.max(-1, Math.min(1, raw / 32767));
         }
 
         /** Seconds until the wheel itself, not the late reading, is within READY_WITHIN_RPM. */

@@ -7,37 +7,47 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.teamcode.config.Config;
 
+/**
+ * Two motors turning one flywheel. Only the lower motor has an encoder, and both always get the
+ * same power. Full power gets the flywheel close to LOWER_RPM, then FlywheelPidf holds it there.
+ * FlywheelControl decides which of the two is in use. Call update() once per loop.
+ */
 public class Flywheels {
 
     private final DcMotorEx lower;
     private final DcMotor upper;
+    private final LiveMotor lowerPower;
+    private final LiveMotor upperPower;
 
     private final FlywheelControl control = new FlywheelControl();
+    private final FlywheelPidf pidf = new FlywheelPidf();
 
     private boolean on;
     private double rpm;
 
-    private double integral;
-    private double previousError;
-    private double previousTime;
-
-    private static final double MAX_INTEGRAL = 1.0;
-
     public Flywheels(HardwareMap map) {
-
-        lower = Hardware.find(
-                map,
-                DcMotorEx.class,
-                Config.Names.LOWER_SHOOTER,
-                Config.Names.OLD_LOWER_SHOOTER
+        this(
+                Hardware.find(
+                        map,
+                        DcMotorEx.class,
+                        Config.Names.LOWER_SHOOTER,
+                        Config.Names.OLD_LOWER_SHOOTER
+                ),
+                Hardware.find(
+                        map,
+                        DcMotor.class,
+                        Config.Names.UPPER_SHOOTER,
+                        Config.Names.OLD_UPPER_SHOOTER
+                )
         );
+    }
 
-        upper = Hardware.find(
-                map,
-                DcMotor.class,
-                Config.Names.UPPER_SHOOTER,
-                Config.Names.OLD_UPPER_SHOOTER
-        );
+    Flywheels(DcMotorEx lowerMotor, DcMotor upperMotor) {
+
+        lower = lowerMotor;
+        upper = upperMotor;
+        lowerPower = lower == null ? null : new LiveMotor(lower);
+        upperPower = upper == null ? null : new LiveMotor(upper);
 
         if (lower != null) {
             lower.setDirection(
@@ -70,7 +80,7 @@ public class Flywheels {
 
     public void start() {
         on = true;
-        resetPID();
+        pidf.reset();
     }
 
     public void stop() {
@@ -80,8 +90,11 @@ public class Flywheels {
                 false, 0, rpm, 0, 0, 0
         );
 
-        resetPID();
-        setSharedPower(0);
+        pidf.reset();
+
+        // Always sent, even if the motors should already be stopped.
+        if (lowerPower != null) lowerPower.stop();
+        if (upperPower != null) upperPower.stop();
     }
 
     public void toggle() {
@@ -93,8 +106,13 @@ public class Flywheels {
     }
 
     public void update() {
+        update(System.nanoTime() / 1e9);
+    }
 
-        double now = System.nanoTime() / 1e9;
+    void update(double now) {
+
+        // A hub that is not answering reads 0 RPM. Do not believe that.
+        if (HubReconnect.isLost()) return;
 
         if (lower != null) {
             rpm = FlywheelMath.ticksPerSToRpm(
@@ -103,16 +121,14 @@ public class Flywheels {
         }
 
         if (!on) {
-            setSharedPower(0);
+            setSharedPower(0, now);
             return;
         }
 
         if (lower == null || upper == null) {
-            setSharedPower(0);
+            setSharedPower(0, now);
             return;
         }
-
-        FlywheelControl.State previous = control.state();
 
         FlywheelControl.State state = control.update(
                 true,
@@ -130,12 +146,12 @@ public class Flywheels {
             case FULL_POWER:
 
                 power = 1.0;
-                resetPID();
+                pidf.pause();
                 break;
 
             case HOLDING:
 
-                power = calculatePID(
+                power = pidf.update(
                         Config.Flywheel.LOWER_RPM,
                         rpm,
                         now
@@ -145,64 +161,24 @@ public class Flywheels {
             default:
 
                 power = 0.0;
-                resetPID();
+                pidf.reset();
                 break;
         }
 
-        setSharedPower(power);
-    }
-
-    private double calculatePID(
-            double target,
-            double measured,
-            double now
-    ) {
-
-        double dt = previousTime == 0
-                ? 0.02
-                : Math.max(0.001, Math.min(0.1, now - previousTime));
-
-        double error = target - measured;
-
-        integral += error * dt;
-
-        integral = Math.max(
-                -MAX_INTEGRAL,
-                Math.min(MAX_INTEGRAL, integral)
-        );
-
-        double derivative = (error - previousError) / dt;
-
-        double output =
-                Config.Flywheel.LOWER_P * error
-                        + Config.Flywheel.LOWER_I * integral
-                        + Config.Flywheel.LOWER_D * derivative;
-
-        previousError = error;
-        previousTime = now;
-
-        return FlywheelMath.clampPower(output);
-    }
-
-    private void resetPID() {
-        integral = 0;
-        previousError = 0;
-        previousTime = 0;
+        setSharedPower(power, now);
     }
 
     /**
      * Both motors receive exactly the same power.
      */
-    private void setSharedPower(double power) {
+    private void setSharedPower(double power, double now) {
 
-        power = FlywheelMath.clampPower(power);
-
-        if (lower != null) {
-            lower.setPower(power);
+        if (lowerPower != null) {
+            lowerPower.setPower(power, now);
         }
 
-        if (upper != null) {
-            upper.setPower(power);
+        if (upperPower != null) {
+            upperPower.setPower(power, now);
         }
     }
 

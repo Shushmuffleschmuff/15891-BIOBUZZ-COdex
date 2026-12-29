@@ -2,8 +2,8 @@ package org.firstinspires.ftc.teamcode.tuning;
 
 /**
  * A simulated shooter motor and REV hub. The hub sees speed as ticks counted in the last 50 ms,
- * which is where the 43 RPM steps come from. How often its PIDF steps is not published, so tests
- * use both 50 ms and 10 ms.
+ * which is where the 43 RPM steps come from. How often it renews that is not published, so tests use
+ * both 50 ms and 10 ms. The power comes from the real SharedPower, once per robot loop.
  */
 final class FlywheelSim {
     static final double DT = 0.001;
@@ -16,6 +16,7 @@ final class FlywheelSim {
     /** 1 normal, 0 dead, -1 reversed. */
     double encoderSign = 1;
     int hubPeriodMs = 50;
+    int robotLoopMs = 8;
 
     double time = 0;
     double rpm = 0;
@@ -25,9 +26,7 @@ final class FlywheelSim {
     private int steps = 0;
     private final double[] lastTicks = new double[50];
     private double hubTicksPerS = 0;
-    private double sum = 0;
-    private double lastError = 0;
-    private boolean wasHolding = false;
+    private final SharedPower sharedPower = new SharedPower();
 
     FlywheelSim(double freeRpm, double spinUpTau, double friction) {
         this.freeRpm = freeRpm;
@@ -40,10 +39,10 @@ final class FlywheelSim {
     double volts() { return restingVolts - 1.5 * Math.max(0, output - rpm / freeRpm); }
 
     void step(MotorCommand c) {
-        if (steps % hubPeriodMs == 0) hubStep(c);
+        // The speed counted over the last 50 ms: this slot is 50 ms old.
+        if (steps % hubPeriodMs == 0) hubTicksPerS = (ticks() - lastTicks[steps % 50]) / 0.05;
+        if (steps % robotLoopMs == 0) output = sharedPower.powerFor(c, hubRpm(), time);
         lastTicks[steps++ % 50] = ticks();
-        if (c.kind == MotorCommand.Kind.POWER) output = c.power;
-        if (!c.powered()) output = 0;
         lowestOutput = Math.min(lowestOutput, output);
 
         // Coasting: only friction slows the wheel.
@@ -53,24 +52,5 @@ final class FlywheelSim {
         rpm = Math.max(0, rpm + push * freeRpm / spinUpTau * DT);
         exactTicks += rpm / 60 * TICKS_PER_REV * DT;
         time += DT;
-    }
-
-    private void hubStep(MotorCommand c) {
-        hubTicksPerS = (ticks() - lastTicks[steps % 50]) / 0.05;   // this slot is 50 ms old
-        if (c.kind != MotorCommand.Kind.HOLD_SPEED) {
-            wasHolding = false;
-            return;
-        }
-        double want = c.rpm * TICKS_PER_REV / 60;
-        double error = want - hubTicksPerS;
-        if (!wasHolding) {
-            sum = 0;
-            lastError = error;
-            wasHolding = true;
-        }
-        sum += error;
-        double u = c.gains.p * error + c.gains.i * sum + c.gains.d * (error - lastError) + c.gains.f * want;
-        lastError = error;
-        output = Math.max(-1, Math.min(1, u / 32767));
     }
 }

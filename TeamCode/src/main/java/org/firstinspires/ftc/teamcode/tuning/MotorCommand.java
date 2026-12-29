@@ -7,11 +7,11 @@ public final class MotorCommand {
         OFF,
         /** Fixed power, no speed control. */
         POWER,
-        /** The hub holds a speed using the gains. */
+        /** Hold a speed using the gains. SharedPower works out the power. */
         HOLD_SPEED
     }
 
-    /** P, I, D, F in the units DcMotorEx.setPIDFCoefficients uses. */
+    /** P, I, D, F in the REV hub's units, the same as Config.Flywheel. */
     public static final class Gains {
         public final double p, i, d, f;
 

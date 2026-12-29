@@ -5,7 +5,7 @@ package org.firstinspires.ftc.teamcode.subsystems;
  *
  * OFF        Motors stopped.
  * FULL_POWER Accelerates both motors at full power.
- * HOLDING    Software PID controls both motors.
+ * HOLDING    FlywheelPidf controls both motors.
  * FAULT      Stops both motors after detecting a problem.
  */
 public final class FlywheelControl {
