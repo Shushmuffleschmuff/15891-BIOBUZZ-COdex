@@ -757,6 +757,26 @@ public class Teleop extends OpMode {
      */
     private void showTelemetry() {
 
+        showPose();
+        showGoalDistance();
+
+        // Both motors turn one flywheel, and the lower motor's encoder measures it.
+        telemetry.addData(
+                "Shooter RPM",
+                "%.0f / %.0f  %s",
+                flywheels.lowerRpm(),
+                Config.Flywheel.LOWER_RPM,
+                flywheels.lowerState()
+        );
+
+        // The position the code asks for. The servos cannot report where they really are.
+        telemetry.addData(
+                "Hood servo",
+                hood.isAvailable()
+                        ? String.format("%.2f", hood.position())
+                        : "MISSING"
+        );
+
         telemetry.addData(
                 "Alliance",
                 controls.alliance()
@@ -780,22 +800,6 @@ public class Teleop extends OpMode {
         telemetry.addData(
                 "Flywheels",
                 flywheelStatus()
-        );
-
-        telemetry.addData(
-                "Lower RPM",
-                "%.0f/%.0f  %s",
-                flywheels.lowerRpm(),
-                Config.Flywheel.LOWER_RPM,
-                flywheels.lowerState()
-        );
-
-        telemetry.addData(
-                "Upper RPM",
-                "%.0f/%.0f  %s",
-                flywheels.upperRpm(),
-                Config.Flywheel.UPPER_RPM,
-                flywheels.upperState()
         );
 
         telemetry.addData(
@@ -842,14 +846,6 @@ public class Teleop extends OpMode {
                 "Gate",
                 gate.isOpen() ? "OPEN" : "CLOSED"
         );
-
-        telemetry.addData(
-                "Hood",
-                "%.2f",
-                hood.position()
-        );
-
-        showPose();
 
         telemetry.addData(
                 "Loop",
@@ -923,6 +919,28 @@ public class Teleop extends OpMode {
                     Math.toDegrees(pose.heading())
             );
         }
+    }
+
+    /** Needs a trusted Pinpoint position. Backup aiming does not know where the robot is. */
+    private void showGoalDistance() {
+
+        if (pose == null || aimSource.state() != AimSource.State.PINPOINT) {
+
+            telemetry.addData("Goal distance", "unknown: no Pinpoint position");
+
+            return;
+        }
+
+        telemetry.addData(
+                "Goal distance",
+                "%.1f in",
+                FieldTargets.distanceIn(
+                        pose.x(),
+                        pose.y(),
+                        controls.alliance(),
+                        cell
+                )
+        );
     }
 
     private void showWarnings() {

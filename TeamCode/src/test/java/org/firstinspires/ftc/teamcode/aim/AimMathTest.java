@@ -22,6 +22,13 @@ public class AimMathTest {
         assertEquals(9.264, blue[1], EPS);
     }
 
+    @Test public void distanceToTheGoal() {
+        // 30 across and 40 down from the goal is a 3-4-5 triangle.
+        assertEquals(50, FieldTargets.distanceIn(-42.75, -49.264, Alliance.RED, FieldTargets.Cell.SOUTH), EPS);
+        assertEquals(50, FieldTargets.distanceIn(42.75, 49.264, Alliance.BLUE, FieldTargets.Cell.NORTH), EPS);
+        assertEquals(0, FieldTargets.distanceIn(12.75, -9.264, Alliance.BLUE, FieldTargets.Cell.SOUTH), EPS);
+    }
+
     @Test public void cellFollowsTheRobotsHalfWithoutFlicker() {
         assertEquals(FieldTargets.Cell.NORTH, FieldTargets.cellForHalf(2.1, FieldTargets.Cell.SOUTH));
         assertEquals(FieldTargets.Cell.SOUTH, FieldTargets.cellForHalf(-2.1, FieldTargets.Cell.NORTH));

@@ -30,4 +30,10 @@ public final class FieldTargets {
         double y = cell == Cell.NORTH ? CELL_Y_IN : -CELL_Y_IN;
         return new double[] {x, y};
     }
+
+    /** Inches along the floor from the robot's centre to the middle of a cell. */
+    public static double distanceIn(double robotX, double robotY, Alliance alliance, Cell cell) {
+        double[] target = cellAimPoint(alliance, cell);
+        return Math.hypot(target[0] - robotX, target[1] - robotY);
+    }
 }
