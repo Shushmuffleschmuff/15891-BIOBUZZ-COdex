@@ -212,25 +212,15 @@ public class Teleop extends OpMode {
 
     @Override
     public void loop() {
-
         beginLoop();
-
         flywheels.update();
-
         readButtons();
-
         drive();
-
         shoot();
-
         moveServos();
-
         updatePose();
-
         reset();
-
         aim();
-
         if (telemetryIsDue()) {
             showTelemetry();
         }
@@ -238,31 +228,22 @@ public class Teleop extends OpMode {
 
     @Override
     public void stop() {
-
         if (drive != null) drive.stop();
-
         if (intake != null) intake.stop();
-
         if (flywheels != null) flywheels.stop();
-
         if (turret != null) turret.stop();
     }
 
     private void beginLoop() {
-
         nowS = System.nanoTime() / 1e9;
-
         loopTimer.update(nowS);
-
         for (LynxModule hub : hubs) {
             hub.clearBulkCache();
         }
-
         HubReconnect.check(hubs);
     }
 
     private void readButtons() {
-
         actions = controls.whileRunning(
                 readPad(gamepad1),
                 readPad(gamepad2),
@@ -271,16 +252,11 @@ public class Teleop extends OpMode {
         );
 
         boolean flipPressed = gamepad2.right_stick_button;
-
         if (flipPressed && !previousAimFlipButton) {
-
             turret.toggleAimDirection();
-
             gamepad2.rumbleBlips(1);
         }
-
         previousAimFlipButton = flipPressed;
-
         boolean hoodUpPressed = gamepad2.dpad_up;
         boolean hoodDownPressed = gamepad2.dpad_down;
 
@@ -308,35 +284,26 @@ public class Teleop extends OpMode {
     }
 
     private void shoot() {
-
         TeleopControls.changeRpm(actions.rpmSteps);
-
         if (actions.flywheelsOn != flywheels.isOn()) {
             flywheels.toggle();
         }
-
         if (actions.gateOpen != gate.isOpen()) {
             gate.toggle();
         }
-
         gate.update();
-
         runIntake(actions.intake);
     }
 
     private void runIntake(IntakeState wanted) {
-
         switch (wanted) {
-
             case IN:
             case FEEDING:
                 intake.in();
                 break;
-
             case OUT:
                 intake.out();
                 break;
-
             case STOPPED:
                 intake.idle();
                 break;
@@ -344,11 +311,9 @@ public class Teleop extends OpMode {
     }
 
     private void moveServos() {
-
         if (actions.toggleFlowerBar) {
             flowerBar.toggle();
         }
-
         flowerBar.update();
         hood.update();
     }
@@ -358,38 +323,25 @@ public class Teleop extends OpMode {
      * If that fails the robot still drives and shoots.
      */
     private void updatePose() {
-
         pose = null;
-
         if (localizer == null) return;
-
         boolean lost =
                 aimSource.state() == AimSource.State.BACKUP;
-
         if (lost && nowS < nextPinpointS) return;
-
         nextPinpointS = nowS + RETRY_PINPOINT_S;
-
         try {
 
             localizer.update();
-
             GoBildaPinpointDriver.DeviceStatus status =
                     pinpoint.getDeviceStatus();
-
             if (status == GoBildaPinpointDriver.DeviceStatus.READY) {
-
                 pose = localizer.pose();
                 pinpointProblem = "";
-
             } else {
-
                 pinpointProblem =
                         "Pinpoint " + status + ": backup aiming";
             }
-
         } catch (RuntimeException e) {
-
             pinpointProblem =
                     "Pinpoint not answering: backup aiming";
         }
@@ -399,52 +351,37 @@ public class Teleop extends OpMode {
      * Resets the position, not the turret's zero.
      */
     private void reset() {
-
         boolean backup =
                 aimSource.state() == AimSource.State.BACKUP;
-
         if (actions.reset) {
 
             turret.resetController();
-
             if (!backup && moveToResetCorner()) {
                 usePinpoint();
             } else {
                 lockOntoHiveAhead();
             }
-
         } else if (actions.returnToPinpoint && backup) {
-
             returnToPinpoint();
         }
     }
 
     private void returnToPinpoint() {
-
         if (localizer == null) return;
-
         try {
-
             Constants.sendPinpointSettings(pinpoint);
-
         } catch (RuntimeException e) {
-
             return;
         }
 
         if (!moveToResetCorner()) return;
-
         turret.resetController();
-
         usePinpoint();
     }
 
     private void usePinpoint() {
-
         aimSource.usePinpoint();
-
         headingLock.clear();
-
         rumble();
     }
 
@@ -453,41 +390,26 @@ public class Teleop extends OpMode {
      * The driver has turned the whole robot to face the hive.
      */
     private void lockOntoHiveAhead() {
-
         aimSource.useBackup();
-
         headingLock.clear();
-
         turret.aimAtAngle(0.0, 0.0);
-
         gamepad1.rumbleBlips(2);
         gamepad2.rumbleBlips(2);
     }
 
     private void aim() {
-
         aiming = false;
-
         boolean poseGood = poseIsGood();
-
         AimSource.State source =
                 aimSource.update(poseGood, nowS);
-
         if (poseGood && source == AimSource.State.PINPOINT) {
-
             headingLock.clear();
-
             aimAtCell();
-
             aiming = true;
-
         } else {
-
             aimByHeading();
         }
-
         if (actions.turretSteps != 0) {
-
             turret.nudge(
                     actions.turretSteps
                             * Config.Turret.NUDGE_DEG
@@ -500,31 +422,23 @@ public class Teleop extends OpMode {
     // ---- Helpers ----
 
     private void connectPinpoint() {
-
         try {
-
             localizer = Constants.createLocalizer(hardwareMap);
-
             pinpoint = hardwareMap.get(
                     GoBildaPinpointDriver.class,
                     Config.Names.PINPOINT
             );
 
         } catch (RuntimeException e) {
-
             localizer = null;
-
             pinpointProblem =
                     "Pinpoint missing: backup aiming";
         }
     }
 
     private boolean moveToResetCorner() {
-
         if (localizer == null) return false;
-
         Alliance alliance = controls.alliance();
-
         Pose corner = new Pose(
                 ResetCorner.x(alliance),
                 ResetCorner.y(alliance),
@@ -532,14 +446,11 @@ public class Teleop extends OpMode {
         );
 
         try {
-
             localizer.setPose(corner);
             // Update telemetry and aiming immediately to the reset pose.
             // updatePose() will resume live Pinpoint localization next loop.
             pose = corner;
-
             poseSanity.reset();
-
             settleUntilS = nowS + RESET_SETTLE_S;
 
             if (pinpoint.getDeviceStatus()
@@ -872,9 +783,7 @@ public class Teleop extends OpMode {
     }
 
     private void sendGraphs() {
-
         boolean on = flywheels.isOn();
-
         PanelsGraphs.send(
                 flywheels.lowerRpm(),
                 on ? Config.Flywheel.LOWER_RPM : 0.0,
@@ -935,9 +844,7 @@ public class Teleop extends OpMode {
     private void showGoalDistance() {
 
         if (pose == null || aimSource.state() != AimSource.State.PINPOINT) {
-
             telemetry.addData("Goal distance", "unknown: no Pinpoint position");
-
             return;
         }
 
