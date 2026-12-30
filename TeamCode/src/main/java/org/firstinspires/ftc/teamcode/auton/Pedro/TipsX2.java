@@ -1,26 +1,18 @@
 package org.firstinspires.ftc.teamcode.auton.Pedro;
 
 import com.pedropathing.api.Paths;
-
 import com.pedropathing.api.PoseFactory;
-import com.pedropathing.follower.Follower;
+import com.pedropathing.ivy.Command;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
-import com.pedropathing.ivy.Command;
-import com.pedropathing.ivy.Scheduler;
-import static com.pedropathing.ivy.Scheduler.schedule;
+
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
-import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
-import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 @Autonomous(name = "TipsX2", group = "Autonomous")
-public class TipsX2 extends LinearOpMode {
-
-
-    private Follower follower;
+public class TipsX2 extends PedroAuton {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
@@ -45,64 +37,43 @@ public class TipsX2 extends LinearOpMode {
     private final Pose parkControl1 = poseFactory.of(38.3881, 94.7776, 0);
 
 
-    // Autonomous routine
-    public Command autoRoutine() {
-//start shooting pollen
-        return sequential(
-                //start turret and shoot
-                //start intaking
-                follow(follower, prepareToShoot1()),
-                follow(follower, setupShot()),
-                follow(follower, moveToShoot()),
-                //shoot
-                //bring flower bar down
-                //start intaking
-                follow(follower, pickUpFlower()),
-                //shoot
-                follow(follower, goAwayFromFlower()),
-                //bring flower bar up
-                //stop intaking
-                follow(follower, goToFlower()),
-                //flower bar down
-                //start intaking
-                follow(follower, pickUpFlower2()),
-                follow(follower, goAwayFromFlower2()),
-                //flower bar up
-                follow(follower, moveToShoot2()),
-                //shoot
-                follow(follower, park())
-
-        );
+    @Override
+    protected Pose startPose() {
+        return tipsX2;
     }
 
     @Override
-    public void runOpMode() {
-        Scheduler.reset();
-        follower = Constants.create(hardwareMap);
-        follower.setPose(tipsX2);
-        follower.update();
-
-        waitForStart();
-
-        schedule(autoRoutine());
-
-        while (opModeIsActive()) {
-            follower.update();
-            Scheduler.execute();
-
-            telemetry.addData("x", follower.pose().x());
-            telemetry.addData("y", follower.pose().y());
-            telemetry.addData("heading", follower.pose().heading());
-
-            if (follower.currentPath() != null) {
-                telemetry.addData("Current path distance remaining", follower.distanceToEndpoint());
-                telemetry.addData("Path number", follower.pathIndex());
-            }
-
-            telemetry.update();
-        }
-
+    public Command autoRoutine() {
+        return sequential(
+                turretHold(),
+                flywheelsOn(),
+                intakeIn(),
+                follow(follower, prepareToShoot1()),
+                follow(follower, setupShot()),
+                follow(follower, moveToShoot()),
+                shoot(),
+                flowerBarDown(),
+                intakeIn(),
+                follow(follower, pickUpFlower()),
+                shoot(),
+                follow(follower, goAwayFromFlower()),
+                flowerBarUp(),
+                intakeStop(),
+                follow(follower, goToFlower()),
+                flowerBarDown(),
+                intakeIn(),
+                follow(follower, pickUpFlower2()),
+                follow(follower, goAwayFromFlower2()),
+                flowerBarUp(),
+                intakeStop(),
+                follow(follower, moveToShoot2()),
+                shoot(),
+                intakeStop(),
+                flywheelsOff(),
+                follow(follower, park())
+        );
     }
+
     public Path prepareToShoot1() {
         return Paths.line(tipsX2, prepareToShoot1).linear(tipsX2, prepareToShoot1);
     }
