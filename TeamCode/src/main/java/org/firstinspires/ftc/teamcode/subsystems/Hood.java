@@ -5,44 +5,75 @@ import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.config.Config;
 
-/** Two hood servos moving together. Change the angle with Config.Servos.HOOD. */
+/** Two hood servos moving together with incremental position control. */
 public class Hood {
+
+    private static final double HOOD_INCREMENT = 0.005;
+
     private final LiveServo left;
     private final LiveServo right;
 
+    private double commandedPosition = Config.Servos.HOOD;
+
     public Hood(HardwareMap map) {
-        this(Hardware.find(map, Servo.class, Config.Names.HOOD_LEFT),
-                Hardware.find(map, Servo.class, Config.Names.HOOD_RIGHT));
+        this(
+                Hardware.find(map, Servo.class, Config.Names.HOOD_LEFT),
+                Hardware.find(map, Servo.class, Config.Names.HOOD_RIGHT)
+        );
     }
 
     Hood(Servo leftServo, Servo rightServo) {
-        // One servo alone would fight the linkage, so both are needed.
         if (leftServo == null || rightServo == null) {
             left = null;
             right = null;
             return;
         }
+
         leftServo.setDirection(Servo.Direction.FORWARD);
-        rightServo.setDirection(Config.Names.HOOD_RIGHT_REVERSED
-                ? Servo.Direction.REVERSE : Servo.Direction.FORWARD);
+        rightServo.setDirection(
+                Config.Names.HOOD_RIGHT_REVERSED
+                        ? Servo.Direction.REVERSE
+                        : Servo.Direction.FORWARD
+        );
+
         left = new LiveServo(leftServo);
         right = new LiveServo(rightServo);
+
         update();
     }
 
-    /** Applies the live hood position. */
+    /** Increase hood position by one step. */
+    public void increase() {
+        setPosition(commandedPosition + HOOD_INCREMENT);
+    }
+
+    /** Decrease hood position by one step. */
+    public void decrease() {
+        setPosition(commandedPosition - HOOD_INCREMENT);
+    }
+
+    /** Set hood position, clamped to configured limits. */
+    public void setPosition(double position) {
+        commandedPosition = Math.max(
+                Config.Servos.HOOD_MIN,
+                Math.min(Config.Servos.HOOD_MAX, position)
+        );
+        update();
+    }
+
+    /** Apply the commanded position to both servos. */
     public void update() {
         if (!isAvailable()) return;
-        double position = position();
-        left.set(position);
-        right.set(position);
+
+        left.set(position());
+        right.set(position());
     }
 
-    /** The commanded position, kept inside the hood limits. */
     public double position() {
-        return Math.max(Config.Servos.HOOD_MIN,
-                Math.min(Config.Servos.HOOD_MAX, Config.Servos.HOOD));
+        return commandedPosition;
     }
 
-    public boolean isAvailable() { return left != null; }
+    public boolean isAvailable() {
+        return left != null && right != null;
+    }
 }

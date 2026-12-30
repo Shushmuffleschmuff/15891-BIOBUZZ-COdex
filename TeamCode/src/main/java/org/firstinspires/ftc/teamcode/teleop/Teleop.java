@@ -56,6 +56,7 @@ import java.util.List;
  * D-pad right/left  flywheel RPM up / down
  *
  * Gamepad 2 RS      toggle turret aim direction by 180 degrees
+ * Gamepad 2 D-pad up/down  raise/lower hood by one increment
  *
  * If the Pinpoint is lost, the hub's IMU keeps the turret pointing
  * the same way on the field while the robot turns.
@@ -108,8 +109,10 @@ public class Teleop extends OpMode {
     private double nowS;
     private double nextTelemetryS;
 
-    // New: prevents the 180-degree toggle from repeating while held.
+    // Edge detection: one adjustment per button press.
     private boolean previousAimFlipButton = false;
+    private boolean previousHoodUpButton = false;
+    private boolean previousHoodDownButton = false;
 
     @Override
     public void init() {
@@ -284,6 +287,23 @@ public class Teleop extends OpMode {
         }
 
         previousAimFlipButton = flipPressed;
+
+        // Gamepad 2 D-pad adjusts the hood one step per press.
+        boolean hoodUpPressed = gamepad2.dpad_up;
+        boolean hoodDownPressed = gamepad2.dpad_down;
+
+        if (hoodUpPressed && !previousHoodUpButton) {
+            hood.increase();
+            gamepad2.rumbleBlips(1);
+        }
+
+        if (hoodDownPressed && !previousHoodDownButton) {
+            hood.decrease();
+            gamepad2.rumbleBlips(1);
+        }
+
+        previousHoodUpButton = hoodUpPressed;
+        previousHoodDownButton = hoodDownPressed;
     }
 
     private void drive() {
@@ -525,6 +545,9 @@ public class Teleop extends OpMode {
         try {
 
             localizer.setPose(corner);
+            // Update telemetry and aiming immediately to the reset pose.
+            // updatePose() will resume live Pinpoint localization next loop.
+            pose = corner;
 
             poseSanity.reset();
 
@@ -542,8 +565,6 @@ public class Teleop extends OpMode {
 
             return false;
         }
-
-        pose = corner;
 
         return true;
     }

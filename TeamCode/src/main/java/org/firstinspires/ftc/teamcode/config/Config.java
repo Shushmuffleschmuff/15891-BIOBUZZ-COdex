@@ -167,13 +167,13 @@ public final class Config {
     public static final class Servos {
         private Servos() { }
 
-        @Sorter(sort = 1) public static double HOOD = 0.40;
+        @Sorter(sort = 1) public static double HOOD = 0.80;
         @Sorter(sort = 2) public static double GATE_OPEN = 0.70;
         @Sorter(sort = 3) public static double GATE_CLOSED = 0.25;
         @Sorter(sort = 4) public static double FLOWER_UP = 0.62;
         @Sorter(sort = 5) public static double FLOWER_DOWN = 0.0;
 
-        public static final double HOOD_MIN = 0.8;
+        public static final double HOOD_MIN = 0.6;
         public static final double HOOD_MAX = 1.0;
         public static final double SORTER_PARKED = 0.675;
     }
