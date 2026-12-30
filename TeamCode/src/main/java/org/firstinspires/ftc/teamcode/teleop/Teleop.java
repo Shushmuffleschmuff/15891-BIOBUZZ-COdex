@@ -248,8 +248,6 @@ public class Teleop extends OpMode {
         if (turret != null) turret.stop();
     }
 
-    // ---- Steps of loop() ----
-
     private void beginLoop() {
 
         nowS = System.nanoTime() / 1e9;
@@ -263,9 +261,6 @@ public class Teleop extends OpMode {
         HubReconnect.check(hubs);
     }
 
-    /**
-     * Reads the controls and handles the extra turret flip button.
-     */
     private void readButtons() {
 
         actions = controls.whileRunning(
@@ -275,8 +270,6 @@ public class Teleop extends OpMode {
                 nowS
         );
 
-        // Gamepad 2 right-stick button.
-        // Toggle only once per press.
         boolean flipPressed = gamepad2.right_stick_button;
 
         if (flipPressed && !previousAimFlipButton) {
@@ -288,7 +281,6 @@ public class Teleop extends OpMode {
 
         previousAimFlipButton = flipPressed;
 
-        // Gamepad 2 D-pad adjusts the hood one step per press.
         boolean hoodUpPressed = gamepad2.dpad_up;
         boolean hoodDownPressed = gamepad2.dpad_down;
 
@@ -315,9 +307,6 @@ public class Teleop extends OpMode {
         );
     }
 
-    /**
-     * Flywheels, gate and intake.
-     */
     private void shoot() {
 
         TeleopControls.changeRpm(actions.rpmSteps);
