@@ -21,6 +21,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 @Autonomous(name = "TipsX2", group = "Autonomous")
 public class TipsX2 extends LinearOpMode {
 
+
     private Follower follower;
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
