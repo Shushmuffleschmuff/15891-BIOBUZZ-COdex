@@ -1,4 +1,3 @@
-
 package org.firstinspires.ftc.teamcode.subsystems;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -17,6 +16,10 @@ public final class Turret {
     private static final double RESTARTED_WITHIN_DEG = 5.0;
     private static final double RESTARTED_JUMP_DEG = 20.0;
 
+    // How much to reduce each commanded turn.
+    // Positive values make the turret stop short of its target.
+    private static final double TURN_REDUCTION_DEG = 1.0;
+
     private final DcMotorEx motor;
     private final LiveMotor power;
     private final TurretPid pid = new TurretPid();
@@ -31,7 +34,7 @@ public final class Turret {
     private double nudgeDeg;
     private double aimDeg;
 
-    // New: reverses the aiming direction by 180 degrees.
+    // Reverses the aiming direction by 180 degrees.
     private boolean aimFlipped = false;
 
     public Turret(HardwareMap hardwareMap) {
@@ -127,12 +130,30 @@ public final class Turret {
             adjustedAngle += 180.0;
         }
 
+        // Apply the normal aiming offset and manual nudge.
+        adjustedAngle += Config.Turret.AIM_OFFSET_DEG + nudgeDeg;
+
+        // Find the shortest direction to the target.
+        double turnDelta = AimMath.wrapDeg(
+                adjustedAngle - angleDeg
+        );
+
+        // Reduce the amount of movement by the configured offset.
+        if (Math.abs(turnDelta) > TURN_REDUCTION_DEG) {
+            turnDelta -= Math.copySign(
+                    TURN_REDUCTION_DEG,
+                    turnDelta
+            );
+        } else {
+            turnDelta = 0.0;
+        }
+
+        double reducedTarget = AimMath.wrapDeg(
+                angleDeg + turnDelta
+        );
+
         pid.aimAt(
-                AimMath.wrapDeg(
-                        adjustedAngle
-                                + Config.Turret.AIM_OFFSET_DEG
-                                + nudgeDeg
-                ),
+                reducedTarget,
                 rateDegPerS,
                 now()
         );

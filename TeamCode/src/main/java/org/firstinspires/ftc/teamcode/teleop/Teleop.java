@@ -70,50 +70,14 @@ public class Teleop extends OpMode {
     private static final int RUMBLE_MS = 300;
     private static final double RETRY_PINPOINT_S = 0.5;
 
-    /*
-     * RED alliance distance calibration.
-     * Each sample stores the measured robot pose and its hood/RPM settings.
-     * Distances are recalculated from the sample pose to the selected RED cell,
-     * so the same measurements work for both RED North and RED South.
-     */
-    private static final CalibrationPoint[] RED_CALIBRATION = {
-            new CalibrationPoint(-62.9, -61.7, 0.84, 3600),
-            new CalibrationPoint(-53.0, -63.0, 0.82, 3500),
-            new CalibrationPoint(-38.0, -64.0, 0.80, 3350),
-            new CalibrationPoint(-21.0, -62.0, 0.80, 3300),
-            new CalibrationPoint(-10.0, -62.4, 0.80, 3250),
-            new CalibrationPoint(-10.0, -50.0, 0.78, 3150),
-            new CalibrationPoint(-21.0, -50.0, 0.78, 3200),
-            new CalibrationPoint(-38.0, -50.0, 0.80, 3250),
-            new CalibrationPoint(-53.0, -50.0, 0.80, 3300),
-            new CalibrationPoint(-63.0, -50.0, 0.82, 3450),
-            new CalibrationPoint(-63.0, -40.0, 0.84, 3500),
-            new CalibrationPoint(-53.0, -40.0, 0.82, 3350),
-            new CalibrationPoint(-38.0, -40.0, 0.79, 3150),
-            new CalibrationPoint(-21.0, -40.0, 0.77, 3100),
-            new CalibrationPoint(-10.0, -40.0, 0.77, 3100),
-            new CalibrationPoint(-10.0, -30.0, 0.75, 3050)
-    };
-
-    private static final class CalibrationPoint {
-        final double x;
-        final double y;
-        final double hood;
-        final double rpm;
-
-        CalibrationPoint(double x, double y, double hood, double rpm) {
-            this.x = x;
-            this.y = y;
-            this.hood = hood;
-            this.rpm = rpm;
-        }
-    }
-
-    private double manualLowerRpm;
-    private double manualUpperRpm;
-    private boolean distanceCalibrationActive;
-    private double calibrationDistance = Double.NaN;
-    private double calibratedRpm = Double.NaN;
+    // Least-squares fits from the 24 measured distance / hood / RPM samples.
+    // Distances are in inches. Results are clamped to the measured distance range.
+    private static final double CALIBRATION_MIN_DISTANCE = 20.2;
+    private static final double CALIBRATION_MAX_DISTANCE = 72.56;
+    private static final double HOOD_SLOPE = 0.00160726;
+    private static final double HOOD_INTERCEPT = 0.71885753;
+    private static final double RPM_SLOPE = 9.91237085;
+    private static final double RPM_INTERCEPT = 2784.85391201;
 
     private List<LynxModule> hubs;
 
@@ -141,6 +105,11 @@ public class Teleop extends OpMode {
     private double nextPinpointS;
 
     private FieldTargets.Cell cell = FieldTargets.Cell.SOUTH;
+    private boolean distanceCalibrationActive;
+    private double calibrationDistance = Double.NaN;
+    private double calibratedRpm = Double.NaN;
+    private double manualLowerRpm;
+    private double manualUpperRpm;
     private boolean aiming;
     private double settleUntilS;
 
@@ -181,10 +150,10 @@ public class Teleop extends OpMode {
         hood = new Hood(hardwareMap);
         flowerBar = new FlowerBar(hardwareMap);
         flywheels = new Flywheels(hardwareMap);
-        manualLowerRpm = Config.Flywheel.LOWER_RPM;
-        manualUpperRpm = Config.Flywheel.UPPER_RPM;
         turret = new Turret(hardwareMap);
 
+        manualLowerRpm = Config.Flywheel.LOWER_RPM;
+        manualUpperRpm = Config.Flywheel.UPPER_RPM;
         controls = new TeleopControls(savedAlliance);
 
         loopTimer = new LoopTimer();
@@ -259,7 +228,6 @@ public class Teleop extends OpMode {
     @Override
     public void loop() {
         beginLoop();
-        updateDistanceCalibration();
         flywheels.update();
         readButtons();
         drive();
@@ -268,6 +236,7 @@ public class Teleop extends OpMode {
         updatePose();
         reset();
         aim();
+        updateDistanceCalibration();
         if (telemetryIsDue()) {
             showTelemetry();
         }
@@ -307,8 +276,7 @@ public class Teleop extends OpMode {
         boolean hoodUpPressed = gamepad2.dpad_up;
         boolean hoodDownPressed = gamepad2.dpad_down;
 
-        // RED + valid Pinpoint pose uses the distance calibration.
-        // Manual hood increments remain available when calibration is inactive.
+        // Manual hood adjustment.
         if (!distanceCalibrationActive) {
             if (hoodUpPressed && !previousHoodUpButton) {
                 hood.increase();
@@ -335,13 +303,11 @@ public class Teleop extends OpMode {
     }
 
     private void shoot() {
-        // RPM D-pad adjustments remain available outside RED auto-calibration.
+        // Manual flywheel RPM adjustment.
         if (!distanceCalibrationActive && actions.rpmSteps != 0) {
-            double change = actions.rpmSteps * Config.Flywheel.RPM_STEP;
-            manualLowerRpm = Math.max(0.0, manualLowerRpm + change);
-            manualUpperRpm = Math.max(0.0, manualUpperRpm + change);
-            Config.Flywheel.LOWER_RPM = manualLowerRpm;
-            Config.Flywheel.UPPER_RPM = manualUpperRpm;
+            TeleopControls.changeRpm(actions.rpmSteps);
+            manualLowerRpm = Config.Flywheel.LOWER_RPM;
+            manualUpperRpm = Config.Flywheel.UPPER_RPM;
         }
         if (actions.flywheelsOn != flywheels.isOn()) {
             flywheels.toggle();
@@ -352,108 +318,49 @@ public class Teleop extends OpMode {
         gate.update();
         runIntake(actions.intake);
     }
-
     /**
-     * Applies the measured RED hood/RPM calibration using live Pinpoint distance.
-     * BLUE alliance and invalid/lost Pinpoint states retain the manual setpoints.
+     * Applies the RED distance regression when Pinpoint localization is trusted.
+     * BLUE alliance and unavailable Pinpoint localization use the manual settings.
      */
     private void updateDistanceCalibration() {
-        boolean canCalibrate =
-                controls != null
-                        && controls.alliance() == Alliance.RED
-                        && pose != null
-                        && aimSource != null
-                        && aimSource.state() == AimSource.State.PINPOINT
-                        && isFinite(pose.x())
-                        && isFinite(pose.y());
+        boolean canCalibrate = controls != null
+                && controls.alliance() == Alliance.RED
+                && pose != null
+                && aimSource != null
+                && aimSource.state() == AimSource.State.PINPOINT
+                && isFinite(pose.x())
+                && isFinite(pose.y());
 
         if (!canCalibrate) {
+            if (distanceCalibrationActive) {
+                Config.Flywheel.LOWER_RPM = manualLowerRpm;
+                Config.Flywheel.UPPER_RPM = manualUpperRpm;
+            }
             distanceCalibrationActive = false;
             calibrationDistance = Double.NaN;
             calibratedRpm = Double.NaN;
-            Config.Flywheel.LOWER_RPM = manualLowerRpm;
-            Config.Flywheel.UPPER_RPM = manualUpperRpm;
             return;
         }
 
         cell = FieldTargets.cellForHalf(pose.y(), cell);
-        double[] target = FieldTargets.cellAimPoint(Alliance.RED, cell);
-        calibrationDistance = Math.hypot(
-                target[0] - pose.x(),
-                target[1] - pose.y()
+        calibrationDistance = FieldTargets.distanceIn(
+                pose.x(), pose.y(), Alliance.RED, cell
         );
 
-        double[] settings = interpolateCalibration(calibrationDistance, target[0], target[1]);
-        double hoodPosition = settings[0];
-        calibratedRpm = settings[1];
+        double fitDistance = Math.max(
+                CALIBRATION_MIN_DISTANCE,
+                Math.min(CALIBRATION_MAX_DISTANCE, calibrationDistance)
+        );
+        double hoodPosition = HOOD_INTERCEPT + HOOD_SLOPE * fitDistance;
+        calibratedRpm = RPM_INTERCEPT + RPM_SLOPE * fitDistance;
 
-        hood.setPosition(hoodPosition);
+        hood.setPosition(Math.max(
+                Config.Servos.HOOD_MIN,
+                Math.min(Config.Servos.HOOD_MAX, hoodPosition)
+        ));
         Config.Flywheel.LOWER_RPM = calibratedRpm;
         Config.Flywheel.UPPER_RPM = calibratedRpm;
         distanceCalibrationActive = true;
-    }
-
-    /**
-     * Linear interpolation between the two calibration samples surrounding
-     * the current distance. Values outside the measured range are clamped
-     * to the nearest endpoint.
-     *
-     * @return {hood position, shooter RPM}
-     */
-    private static double[] interpolateCalibration(
-            double distance,
-            double targetX,
-            double targetY
-    ) {
-        CalibrationPoint lower = null;
-        CalibrationPoint upper = null;
-        double lowerDistance = Double.NEGATIVE_INFINITY;
-        double upperDistance = Double.POSITIVE_INFINITY;
-
-        CalibrationPoint nearestLow = null;
-        CalibrationPoint nearestHigh = null;
-        double minDistance = Double.POSITIVE_INFINITY;
-        double maxDistance = Double.NEGATIVE_INFINITY;
-
-        for (CalibrationPoint point : RED_CALIBRATION) {
-            // The calibration data was recorded at the RED south hive (negative Y).
-            // Mirror each sample across the X-axis for the RED north hive (positive Y).
-            // This preserves the same relative robot-to-hive geometry on both sides.
-            double sampleY = targetY > 0.0 ? -point.y : point.y;
-            double sampleDistance = Math.hypot(
-                    targetX - point.x,
-                    targetY - sampleY
-            );
-
-            if (sampleDistance < minDistance) {
-                minDistance = sampleDistance;
-                nearestLow = point;
-            }
-            if (sampleDistance > maxDistance) {
-                maxDistance = sampleDistance;
-                nearestHigh = point;
-            }
-
-            if (sampleDistance <= distance && sampleDistance > lowerDistance) {
-                lowerDistance = sampleDistance;
-                lower = point;
-            }
-            if (sampleDistance >= distance && sampleDistance < upperDistance) {
-                upperDistance = sampleDistance;
-                upper = point;
-            }
-        }
-
-        if (lower == null) return new double[] {nearestLow.hood, nearestLow.rpm};
-        if (upper == null) return new double[] {nearestHigh.hood, nearestHigh.rpm};
-        if (Math.abs(upperDistance - lowerDistance) < 1e-9) {
-            return new double[] {lower.hood, lower.rpm};
-        }
-
-        double t = (distance - lowerDistance) / (upperDistance - lowerDistance);
-        double hood = lower.hood + t * (upper.hood - lower.hood);
-        double rpm = lower.rpm + t * (upper.rpm - lower.rpm);
-        return new double[] {hood, rpm};
     }
 
     private void runIntake(IntakeState wanted) {
@@ -860,15 +767,11 @@ public class Teleop extends OpMode {
         );
 
         telemetry.addData(
-                "RED distance calibration",
+                "Distance calibration",
                 distanceCalibrationActive
-                        ? String.format("%s: %.1f in", cell, calibrationDistance)
-                        : "OFF (manual settings)"
+                        ? String.format("RED AUTO: %.1f in -> %.0f RPM", calibrationDistance, calibratedRpm)
+                        : "MANUAL"
         );
-
-        if (distanceCalibrationActive) {
-            telemetry.addData("Calibrated RPM", "%.0f", calibratedRpm);
-        }
 
         telemetry.addData(
                 "Alliance",

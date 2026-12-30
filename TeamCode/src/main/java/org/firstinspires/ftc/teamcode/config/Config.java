@@ -110,18 +110,18 @@ public final class Config {
 
         /** Both motors turn one flywheel. Its speed comes from the lower motor's encoder. */
         @Sorter(sort = 1) public static double LOWER_RPM = 3350.0;
-        @Sorter(sort = 2) public static double LOWER_P = 45.0;
-        @Sorter(sort = 3) public static double LOWER_I = 1.2;
+        @Sorter(sort = 2) public static double LOWER_P = 131.91;
+        @Sorter(sort = 3) public static double LOWER_I = 0.0;
         @Sorter(sort = 4) public static double LOWER_D = 0.0;
         /** Power that holds the speed. Flywheel Auto Tune measures it. Same units as the REV hub. */
-        @Sorter(sort = 5) public static double LOWER_F = 13.0;
+        @Sorter(sort = 5) public static double LOWER_F = 14.38;
 
         /** NOT USED: the upper motor turns the same flywheel. The same goes for the four below. */
-        @Sorter(sort = 6) public static double UPPER_RPM = 3200.0;
-        @Sorter(sort = 7) public static double UPPER_P = 15.8;
-        @Sorter(sort = 8) public static double UPPER_I = 0.7;
-        @Sorter(sort = 9) public static double UPPER_D = 2.0;
-        @Sorter(sort = 10) public static double UPPER_F = 9.5;
+        @Sorter(sort = 6) public static double UPPER_RPM = 3350.0;
+        @Sorter(sort = 7) public static double UPPER_P = 131.91;
+        @Sorter(sort = 8) public static double UPPER_I = 0.0;
+        @Sorter(sort = 9) public static double UPPER_D = 0.0;
+        @Sorter(sort = 10) public static double UPPER_F = 14.38;
 
         /** D-pad right / left changes both targets by this much. */
         public static final double RPM_STEP = 50.0;
@@ -140,7 +140,7 @@ public final class Config {
         private Turret() { }
 
         /** Power per degree, per degree-second, per degree/second. */
-        @Sorter(sort = 1) public static double P = 0.035;
+        @Sorter(sort = 1) public static double P = 0.015;
         @Sorter(sort = 2) public static double I = 0.35;
         @Sorter(sort = 3) public static double D = 0.003;
         /** Power per degree/second the target angle is moving, so the turret keeps up while the robot
