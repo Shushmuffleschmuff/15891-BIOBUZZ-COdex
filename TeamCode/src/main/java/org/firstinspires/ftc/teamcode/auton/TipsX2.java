@@ -25,25 +25,25 @@ public class TipsX2 extends LinearOpMode {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose tipsX2 = poseFactory.of(32, 9.7162, 90);
+    private final Pose tipsX2 = poseFactory.of(32, 9.7162, 180);
     private final Pose prepareToShoot1 = poseFactory.of(8.8019, 9.2141, 180);
     private final Pose setupShotStart = poseFactory.of(8.8019, 9.2141, 180);
     private final Pose setupShot = poseFactory.of(26.721, 17.7768, 180);
-    private final Pose moveToShoot = poseFactory.of(47.1024, 121.2207, 90);
+    private final Pose moveToShoot = poseFactory.of(47.9821, 121.2187, 90);
     private final Pose moveToShootControl1 = poseFactory.of(25.7129, 109.688, 0);
-    private final Pose pickUpFlower = poseFactory.of(47.0977, 130.9091, 90);
-    private final Pose goAwayFromFlower = poseFactory.of(47.0153, 117.2805, 89.6538);
-    private final Pose goToFlowerStart = poseFactory.of(47.0153, 117.2805, 90);
-    private final Pose goToFlower = poseFactory.of(17.6413, 46.8978, 180);
-    private final Pose goToFlowerControl1 = poseFactory.of(14.4057, 99.8702, 0);
-    private final Pose pickUpFlower2 = poseFactory.of(9.4009, 46.8715, 180);
-    private final Pose goAwayFromFlower2 = poseFactory.of(21.1049, 46.913, -179.7969);
+    private final Pose pickUpFlower = poseFactory.of(48.0537, 129.8458, 90);
+    private final Pose goAwayFromFlower = poseFactory.of(48.2131, 117.3998, 90.7338);
+    private final Pose goToFlowerStart = poseFactory.of(48.2131, 117.3998, 90);
+    private final Pose goToFlower = poseFactory.of(18.183, 46.96, 180);
+    private final Pose goToFlowerControl1 = poseFactory.of(17.2145, 100.2614, 0);
+    private final Pose pickUpFlower2 = poseFactory.of(12.4534, 46.8715, 180);
+    private final Pose goAwayFromFlower2 = poseFactory.of(21.1049, 46.913, -179.7252);
     private final Pose moveToShoot2Start = poseFactory.of(21.1049, 46.913, 180);
-    private final Pose moveToShoot2 = poseFactory.of(39.4444, 123.8277, 90);
-    private final Pose moveToShoot2Control1 = poseFactory.of(21.7515, 117.722, 0);
-    private final Pose parkStart = poseFactory.of(39.4444, 123.8277, 90);
+    private final Pose moveToShoot2 = poseFactory.of(36.0458, 123.7384, 90);
+    private final Pose moveToShoot2Control1 = poseFactory.of(19.4212, 119.1685, 0);
+    private final Pose parkStart = poseFactory.of(36.0458, 123.7384, 90);
     private final Pose park = poseFactory.of(10.7787, 95.652, 0);
-    private final Pose parkControl1 = poseFactory.of(42.1358, 95.4658, 0);
+    private final Pose parkControl1 = poseFactory.of(38.3881, 94.7776, 0);
 
 
     // Autonomous routine
@@ -78,13 +78,13 @@ public class TipsX2 extends LinearOpMode {
 
     @Override
     public void runOpMode() {
-        runOpMode();
         Scheduler.reset();
         follower = Constants.create(hardwareMap);
-        follower.setPose(prepareToShoot1);
+        follower.setPose(tipsX2);
         follower.update();
 
         waitForStart();
+
         schedule(autoRoutine());
 
         while (opModeIsActive()) {
@@ -105,7 +105,7 @@ public class TipsX2 extends LinearOpMode {
 
     }
     public Path prepareToShoot1() {
-        return Paths.line(tipsX2, prepareToShoot1).constant(prepareToShoot1);
+        return Paths.line(tipsX2, prepareToShoot1).linear(tipsX2, prepareToShoot1);
     }
 
     public Path setupShot() {
