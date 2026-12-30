@@ -44,15 +44,14 @@ public class Hood {
 
     /** Increase hood position by one step. */
     public void increase() {
-        setPosition(commandedPosition + HOOD_INCREMENT);
+        setPosition(commandedPosition - HOOD_INCREMENT);
     }
 
     /** Decrease hood position by one step. */
     public void decrease() {
-        setPosition(commandedPosition - HOOD_INCREMENT);
+        setPosition(commandedPosition + HOOD_INCREMENT);
     }
 
-    /** Set hood position, clamped to configured limits. */
     public void setPosition(double position) {
         commandedPosition = Math.max(
                 Config.Servos.HOOD_MIN,
@@ -61,7 +60,6 @@ public class Hood {
         update();
     }
 
-    /** Apply the commanded position to both servos. */
     public void update() {
         if (!isAvailable()) return;
 
