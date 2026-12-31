@@ -1,3 +1,4 @@
+
 package org.firstinspires.ftc.teamcode.subsystems;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -16,9 +17,10 @@ public final class Turret {
     private static final double RESTARTED_WITHIN_DEG = 5.0;
     private static final double RESTARTED_JUMP_DEG = 20.0;
 
-    // How much to reduce each commanded turn.
-    // Positive values make the turret stop short of its target.
-    private static final double TURN_REDUCTION_DEG = 1.0;
+    // Dynamic turn reduction based on turret velocity.
+    private static final double MIN_REDUCTION_TICKS = 0.0;
+    private static final double MAX_REDUCTION_TICKS = 20.0;
+    private static final double MAX_REDUCTION_VELOCITY_DEG_PER_S = 180.0;
 
     private final DcMotorEx motor;
     private final LiveMotor power;
@@ -130,7 +132,7 @@ public final class Turret {
             adjustedAngle += 180.0;
         }
 
-        // Apply the normal aiming offset and manual nudge.
+        // Apply normal aiming offset and manual nudge.
         adjustedAngle += Config.Turret.AIM_OFFSET_DEG + nudgeDeg;
 
         // Find the shortest direction to the target.
@@ -138,18 +140,34 @@ public final class Turret {
                 adjustedAngle - angleDeg
         );
 
-        // Reduce the amount of movement by the configured offset.
-        if (Math.abs(turnDelta) > TURN_REDUCTION_DEG) {
-            turnDelta -= Math.copySign(
-                    TURN_REDUCTION_DEG,
-                    turnDelta
+        // Convert movement into encoder ticks.
+        double turnTicks =
+                turnDelta * Config.Turret.TICKS_PER_DEGREE;
+
+        // Read current turret velocity in degrees per second.
+        double velocityDegPerS =
+                motor.getVelocity()
+                        / Config.Turret.TICKS_PER_DEGREE;
+
+        // Calculate dynamic reduction from turret speed.
+        double reductionTicks = getDynamicReductionTicks(
+                velocityDegPerS
+        );
+
+        // Reduce commanded movement in the direction of travel.
+        if (Math.abs(turnTicks) > reductionTicks) {
+            turnTicks -= Math.copySign(
+                    reductionTicks,
+                    turnTicks
             );
         } else {
-            turnDelta = 0.0;
+            turnTicks = 0.0;
         }
 
+        // Convert reduced movement back into degrees.
         double reducedTarget = AimMath.wrapDeg(
-                angleDeg + turnDelta
+                angleDeg +
+                        turnTicks / Config.Turret.TICKS_PER_DEGREE
         );
 
         pid.aimAt(
@@ -159,6 +177,22 @@ public final class Turret {
         );
 
         changeMode(Mode.AIMING);
+    }
+
+    /**
+     * Calculate reduction based on turret velocity.
+     */
+    private double getDynamicReductionTicks(double velocityDegPerS) {
+
+        double speed = Math.abs(velocityDegPerS);
+
+        double ratio = Math.min(
+                1.0,
+                speed / MAX_REDUCTION_VELOCITY_DEG_PER_S
+        );
+
+        return MIN_REDUCTION_TICKS
+                + ratio * (MAX_REDUCTION_TICKS - MIN_REDUCTION_TICKS);
     }
 
     public double aimDeg() {
