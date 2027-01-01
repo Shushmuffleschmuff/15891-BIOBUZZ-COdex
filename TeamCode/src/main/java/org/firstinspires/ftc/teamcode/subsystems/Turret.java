@@ -19,7 +19,7 @@ public final class Turret {
 
     // Dynamic turn reduction based on turret velocity.
     private static final double MIN_REDUCTION_TICKS = 0.0;
-    private static final double MAX_REDUCTION_TICKS = 20.0;
+    private static final double MAX_REDUCTION_TICKS = 13.0;
     private static final double MAX_REDUCTION_VELOCITY_DEG_PER_S = 180.0;
 
     private final DcMotorEx motor;
