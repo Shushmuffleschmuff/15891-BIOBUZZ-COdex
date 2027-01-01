@@ -143,19 +143,27 @@ public final class Config {
         @Sorter(sort = 1) public static double P = 0.015;
         @Sorter(sort = 2) public static double I = 0.35;
         @Sorter(sort = 3) public static double D = 0.003;
+
         /** Power per degree/second the target angle is moving, so the turret keeps up while the robot
          *  turns. Starts at 1 / (312 RPM / 4 * 6), the turret's free speed at full power. */
         @Sorter(sort = 4) public static double TURN_FEEDFORWARD = 0.0021;
+
         /** Lower this first if the turret swings too hard. If it wobbles, lower P. */
         @Sorter(sort = 5) public static double MAX_POWER = 0.80;
+
         /** Added to every aim, degrees, positive counter-clockwise. Use it if shots land to one side. */
         @Sorter(sort = 6) public static double AIM_OFFSET_DEG = 0.0;
+
+        /** Forward/backward distance from the robot's localization center to the turret pivot, inches.
+         *  Positive = forward, negative = backward. Used by the aiming geometry. */
+        @Sorter(sort = 7) public static double TURRET_FORWARD_OFFSET_INCHES = 2.0;
+
         /** Travel either side of straight ahead. CHECK against the real wiring before widening. */
-        @Sorter(sort = 7) public static double MIN_DEG = -180.0;
-        @Sorter(sort = 8) public static double MAX_DEG = 180.0;
+        @Sorter(sort = 8) public static double MIN_DEG = -180.0;
+        @Sorter(sort = 9) public static double MAX_DEG = 180.0;
 
         /** Gamepad 2's bumpers move the aim this much per press. */
-        @Sorter(sort = 9) public static double NUDGE_DEG = 2.0;
+        @Sorter(sort = 10) public static double NUDGE_DEG = 2.0;
 
         public static final double TOLERANCE_DEG = 0.25;
         public static final double ON_TARGET_DEG = 2.0;
@@ -170,7 +178,7 @@ public final class Config {
         @Sorter(sort = 1) public static double HOOD = 0.80;
         @Sorter(sort = 2) public static double GATE_OPEN = 0.70;
         @Sorter(sort = 3) public static double GATE_CLOSED = 0.25;
-        @Sorter(sort = 4) public static double FLOWER_UP = 0.62;
+        @Sorter(sort = 4) public static double FLOWER_UP = 0.6;
         @Sorter(sort = 5) public static double FLOWER_DOWN = 0.0;
 
         public static final double HOOD_MIN = 0.6;

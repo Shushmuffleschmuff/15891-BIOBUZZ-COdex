@@ -17,9 +17,8 @@ public final class Turret {
     private static final double RESTARTED_WITHIN_DEG = 5.0;
     private static final double RESTARTED_JUMP_DEG = 20.0;
 
-    // Dynamic turn reduction based on turret velocity.
     private static final double MIN_REDUCTION_TICKS = 0.0;
-    private static final double MAX_REDUCTION_TICKS = 13.0;
+    private static final double MAX_REDUCTION_TICKS = 12.0;
     private static final double MAX_REDUCTION_VELOCITY_DEG_PER_S = 180.0;
 
     private final DcMotorEx motor;
@@ -36,7 +35,6 @@ public final class Turret {
     private double nudgeDeg;
     private double aimDeg;
 
-    // Reverses the aiming direction by 180 degrees.
     private boolean aimFlipped = false;
 
     public Turret(HardwareMap hardwareMap) {
@@ -72,9 +70,6 @@ public final class Turret {
         zeroTicks = null;
     }
 
-    /**
-     * Toggle between normal and 180-degree reversed aiming.
-     */
     public void toggleAimDirection() {
         aimFlipped = !aimFlipped;
     }
@@ -84,7 +79,7 @@ public final class Turret {
     }
 
     /**
-     * Point at a field position.
+     * Aim using the actual turret position.
      */
     public void aimAt(
             double x,
@@ -97,18 +92,52 @@ public final class Turret {
             double targetY
     ) {
 
+        double offset =
+                Config.Turret.TURRET_FORWARD_OFFSET_INCHES;
+
         double angle = AimMath.angleToTargetDeg(
-                x, y, headingRad,
-                targetX, targetY
+                x,
+                y,
+                headingRad,
+                offset,
+                targetX,
+                targetY
         );
 
         double rate = AimMath.targetRateDegPerS(
-                x, y, vx, vy,
+                x,
+                y,
+                headingRad,
+                vx,
+                vy,
                 omegaRadPerS,
-                targetX, targetY
+                offset,
+                targetX,
+                targetY
         );
 
         aimAtAngle(angle, rate);
+    }
+
+    /**
+     * Calculate distance from the actual turret position.
+     */
+    public double distanceToTarget(
+            double x,
+            double y,
+            double headingRad,
+            double targetX,
+            double targetY
+    ) {
+
+        return AimMath.distanceToTarget(
+                x,
+                y,
+                headingRad,
+                Config.Turret.TURRET_FORWARD_OFFSET_INCHES,
+                targetX,
+                targetY
+        );
     }
 
     /**
@@ -121,7 +150,9 @@ public final class Turret {
 
         if (!Double.isNaN(degrees)
                 && !Double.isInfinite(degrees)) {
+
             aimDeg = degrees;
+
         } else {
             return;
         }
@@ -132,39 +163,35 @@ public final class Turret {
             adjustedAngle += 180.0;
         }
 
-        // Apply normal aiming offset and manual nudge.
-        adjustedAngle += Config.Turret.AIM_OFFSET_DEG + nudgeDeg;
+        adjustedAngle +=
+                Config.Turret.AIM_OFFSET_DEG + nudgeDeg;
 
-        // Find the shortest direction to the target.
         double turnDelta = AimMath.wrapDeg(
                 adjustedAngle - angleDeg
         );
 
-        // Convert movement into encoder ticks.
         double turnTicks =
                 turnDelta * Config.Turret.TICKS_PER_DEGREE;
 
-        // Read current turret velocity in degrees per second.
         double velocityDegPerS =
                 motor.getVelocity()
                         / Config.Turret.TICKS_PER_DEGREE;
 
-        // Calculate dynamic reduction from turret speed.
         double reductionTicks = getDynamicReductionTicks(
                 velocityDegPerS
         );
 
-        // Reduce commanded movement in the direction of travel.
         if (Math.abs(turnTicks) > reductionTicks) {
+
             turnTicks -= Math.copySign(
                     reductionTicks,
                     turnTicks
             );
+
         } else {
             turnTicks = 0.0;
         }
 
-        // Convert reduced movement back into degrees.
         double reducedTarget = AimMath.wrapDeg(
                 angleDeg +
                         turnTicks / Config.Turret.TICKS_PER_DEGREE
@@ -179,10 +206,9 @@ public final class Turret {
         changeMode(Mode.AIMING);
     }
 
-    /**
-     * Calculate reduction based on turret velocity.
-     */
-    private double getDynamicReductionTicks(double velocityDegPerS) {
+    private double getDynamicReductionTicks(
+            double velocityDegPerS
+    ) {
 
         double speed = Math.abs(velocityDegPerS);
 
@@ -192,7 +218,9 @@ public final class Turret {
         );
 
         return MIN_REDUCTION_TICKS
-                + ratio * (MAX_REDUCTION_TICKS - MIN_REDUCTION_TICKS);
+                + ratio * (
+                MAX_REDUCTION_TICKS - MIN_REDUCTION_TICKS
+        );
     }
 
     public double aimDeg() {
@@ -226,9 +254,6 @@ public final class Turret {
         changeMode(Mode.HOLDING);
     }
 
-    /**
-     * Call once per loop.
-     */
     public void update() {
 
         if (motor == null) return;

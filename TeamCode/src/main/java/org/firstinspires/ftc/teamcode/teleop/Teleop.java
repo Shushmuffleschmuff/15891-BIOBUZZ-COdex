@@ -49,13 +49,14 @@ import java.util.List;
  * Gamepad 2 LB/RB   move the turret aim left / right one step
  * Gamepad 2 Y       one automatic shot
  * A / B             flower bar / gate
- * Hold X            reset in your alliance's right corner
+ * Hold X            reset in your alliance's right cornery
  * Gamepad 1 D-pad up  fast / slow driving
  * D-pad down        flywheels on / off
  * D-pad right/left  flywheel RPM up / down
  *
  * Gamepad 2 RS      toggle turret aim direction by 180 degrees
- * Gamepad 2 D-pad up/down  raise/lower hood by one increment
+ * Gamepad 2 LS      toggle distance regression on/off
+ * Gamepad 2 D-pad up/down  raise/lower hood by one increment (when regression is off)
  *
  * If the Pinpoint is lost, the hub's IMU keeps the turret pointing
  * the same way on the field while the robot turns.
@@ -70,14 +71,22 @@ public class Teleop extends OpMode {
     private static final int RUMBLE_MS = 300;
     private static final double RETRY_PINPOINT_S = 0.5;
 
-    // Least-squares fits from the 24 measured distance / hood / RPM samples.
+    // Turret pivot offset from the Pinpoint robot center, in robot coordinates.
+    // +X is forward; +Y is left. The pivot is 2 inches forward and centered.
+    private static final double TURRET_OFFSET_X_IN = 2.0;
+    private static final double TURRET_OFFSET_Y_IN = 0.0;
+
+    // Least-squares linear fits using the 9 distance / hood / RPM samples provided.
     // Distances are in inches. Results are clamped to the measured distance range.
-    private static final double CALIBRATION_MIN_DISTANCE = 20.2;
-    private static final double CALIBRATION_MAX_DISTANCE = 72.56;
-    private static final double HOOD_SLOPE = 0.00160726;
-    private static final double HOOD_INTERCEPT = 0.71885753;
-    private static final double RPM_SLOPE = 9.91237085;
-    private static final double RPM_INTERCEPT = 2784.85391201;
+    // Fit equations:
+    // hood = 0.73618745 + 0.001286592 * distance
+    // RPM  = 2416.034885 + 16.75366893 * distance
+    private static final double CALIBRATION_MIN_DISTANCE = 35.9;
+    private static final double CALIBRATION_MAX_DISTANCE = 82.2;
+    private static final double HOOD_SLOPE = 0.001286591989;
+    private static final double HOOD_INTERCEPT = 0.7361874466;
+    private static final double RPM_SLOPE = 16.7536689274471;
+    private static final double RPM_INTERCEPT = 2416.0348851243066;
 
     private List<LynxModule> hubs;
 
@@ -106,6 +115,7 @@ public class Teleop extends OpMode {
 
     private FieldTargets.Cell cell = FieldTargets.Cell.SOUTH;
     private boolean distanceCalibrationActive;
+    private boolean regressionEnabled = true;
     private double calibrationDistance = Double.NaN;
     private double calibratedRpm = Double.NaN;
     private double manualLowerRpm;
@@ -124,6 +134,7 @@ public class Teleop extends OpMode {
 
     // Edge detection: one adjustment per button press.
     private boolean previousAimFlipButton = false;
+    private boolean previousRegressionButton = false;
     private boolean previousHoodUpButton = false;
     private boolean previousHoodDownButton = false;
 
@@ -267,6 +278,14 @@ public class Teleop extends OpMode {
                 nowS
         );
 
+        // Gamepad 2 left stick button toggles the distance regression on/off.
+        boolean regressionPressed = gamepad2.left_stick_button;
+        if (regressionPressed && !previousRegressionButton) {
+            regressionEnabled = !regressionEnabled;
+            gamepad2.rumbleBlips(2);
+        }
+        previousRegressionButton = regressionPressed;
+
         boolean flipPressed = gamepad2.right_stick_button;
         if (flipPressed && !previousAimFlipButton) {
             turret.toggleAimDirection();
@@ -323,7 +342,8 @@ public class Teleop extends OpMode {
      * BLUE alliance and unavailable Pinpoint localization use the manual settings.
      */
     private void updateDistanceCalibration() {
-        boolean canCalibrate = controls != null
+        boolean canCalibrate = regressionEnabled
+                && controls != null
                 && controls.alliance() == Alliance.RED
                 && pose != null
                 && aimSource != null
@@ -343,8 +363,10 @@ public class Teleop extends OpMode {
         }
 
         cell = FieldTargets.cellForHalf(pose.y(), cell);
+        double turretX = turretFieldX();
+        double turretY = turretFieldY();
         calibrationDistance = FieldTargets.distanceIn(
-                pose.x(), pose.y(), Alliance.RED, cell
+                turretX, turretY, Alliance.RED, cell
         );
 
         double fitDistance = Math.max(
@@ -649,6 +671,24 @@ public class Teleop extends OpMode {
         );
     }
 
+    /**
+     * Returns the turret pivot position in field coordinates. The Pinpoint pose
+     * represents the robot center, so rotate the robot-frame offset by heading.
+     */
+    private double turretFieldX() {
+        double heading = pose.heading();
+        return pose.x()
+                + TURRET_OFFSET_X_IN * Math.cos(heading)
+                - TURRET_OFFSET_Y_IN * Math.sin(heading);
+    }
+
+    private double turretFieldY() {
+        double heading = pose.heading();
+        return pose.y()
+                + TURRET_OFFSET_X_IN * Math.sin(heading)
+                + TURRET_OFFSET_Y_IN * Math.cos(heading);
+    }
+
     private static boolean isFinite(double value) {
 
         return !Double.isNaN(value)
@@ -767,10 +807,12 @@ public class Teleop extends OpMode {
         );
 
         telemetry.addData(
-                "Distance calibration",
-                distanceCalibrationActive
-                        ? String.format("RED AUTO: %.1f in -> %.0f RPM", calibrationDistance, calibratedRpm)
-                        : "MANUAL"
+                "Distance regression",
+                !regressionEnabled
+                        ? "OFF (Gamepad 2 left stick button)"
+                        : distanceCalibrationActive
+                        ? String.format("ON: %.1f in -> %.0f RPM", calibrationDistance, calibratedRpm)
+                        : "ON, but using MANUAL (RED Pinpoint required)"
         );
 
         telemetry.addData(
@@ -923,12 +965,22 @@ public class Teleop extends OpMode {
             return;
         }
 
+        double turretX = turretFieldX();
+        double turretY = turretFieldY();
+
         telemetry.addData(
-                "Goal distance",
+                "Turret pivot position",
+                "%.1f, %.1f in",
+                turretX,
+                turretY
+        );
+
+        telemetry.addData(
+                "Goal distance (from turret)",
                 "%.1f in",
                 FieldTargets.distanceIn(
-                        pose.x(),
-                        pose.y(),
+                        turretX,
+                        turretY,
                         controls.alliance(),
                         cell
                 )
